@@ -1,0 +1,350 @@
+// Seed catalogue for the Food MCP server.
+// Invented outlets around the pilot campus — stand-ins for whatever the live
+// `search_restaurants` call returns once the server is connected.
+
+export const RESTAURANTS = [
+  {
+    id: 'r-tandoor',
+    name: 'Tandoor Junction',
+    cuisines: ['North Indian', 'Mughlai', 'Biryani'],
+    rating: 4.3,
+    ratingCount: '12.4K',
+    etaMins: 28,
+    costForTwo: 300,
+    cluster: 'cl-1',
+    distanceKm: 2.1,
+    offer: { text: 'ITEMS AT ₹99', sub: 'Student menu' },
+    hue: 22,
+    veg: false,
+    promoted: true,
+    closingBags: false,
+  },
+  {
+    id: 'r-southbowl',
+    name: 'South Bowl Tiffins',
+    cuisines: ['South Indian', 'Tiffins', 'Filter Coffee'],
+    rating: 4.5,
+    ratingCount: '8.9K',
+    etaMins: 22,
+    costForTwo: 180,
+    cluster: 'cl-1',
+    distanceKm: 1.6,
+    offer: { text: '50% OFF UPTO ₹100', sub: 'Use STUDENT50' },
+    hue: 38,
+    veg: true,
+    closingBags: false,
+  },
+  {
+    id: 'r-wokbox',
+    name: 'Wok & Box',
+    cuisines: ['Chinese', 'Pan-Asian', 'Noodles'],
+    rating: 4.1,
+    ratingCount: '6.1K',
+    etaMins: 31,
+    costForTwo: 260,
+    cluster: 'cl-2',
+    distanceKm: 3.0,
+    offer: { text: 'FLAT ₹75 OFF', sub: 'Above ₹249' },
+    hue: 8,
+    veg: false,
+    closingBags: false,
+  },
+  {
+    id: 'r-chaipoint',
+    name: 'Midnight Chai Co.',
+    cuisines: ['Beverages', 'Maggi', 'Sandwich'],
+    rating: 4.4,
+    ratingCount: '15.2K',
+    etaMins: 18,
+    costForTwo: 120,
+    cluster: 'cl-1',
+    distanceKm: 1.2,
+    offer: { text: 'FREE DELIVERY', sub: 'On Batch orders' },
+    hue: 32,
+    veg: true,
+    open24: true,
+    closingBags: false,
+  },
+  {
+    id: 'r-pizzaloft',
+    name: 'The Pizza Loft',
+    cuisines: ['Pizza', 'Italian', 'Garlic Bread'],
+    rating: 4.2,
+    ratingCount: '9.7K',
+    etaMins: 34,
+    costForTwo: 350,
+    cluster: 'cl-2',
+    distanceKm: 3.4,
+    offer: { text: 'BUY 1 GET 1', sub: 'On medium pizzas' },
+    hue: 14,
+    veg: false,
+    closingBags: false,
+  },
+  {
+    id: 'r-rollsmith',
+    name: 'Roll Smith',
+    cuisines: ['Rolls', 'Kebab', 'Street Food'],
+    rating: 4.0,
+    ratingCount: '4.3K',
+    etaMins: 24,
+    costForTwo: 200,
+    cluster: 'cl-1',
+    distanceKm: 1.9,
+    offer: { text: '₹60 OFF ABOVE ₹199', sub: '' },
+    hue: 26,
+    veg: false,
+    closingBags: false,
+  },
+  {
+    id: 'r-bakehouse',
+    name: 'Pilani Bake House',
+    cuisines: ['Bakery', 'Desserts', 'Patisserie'],
+    rating: 4.6,
+    ratingCount: '3.8K',
+    etaMins: 26,
+    costForTwo: 220,
+    cluster: 'cl-1',
+    distanceKm: 1.7,
+    offer: { text: 'CLOSING BAGS 9:30 PM', sub: '₹320 value for ₹129' },
+    hue: 34,
+    veg: true,
+    fssai: '12722008000123',
+    closingBags: true,
+  },
+  {
+    id: 'r-cafedelta',
+    name: 'Café Delta',
+    cuisines: ['Café', 'Continental', 'Coffee'],
+    rating: 4.4,
+    ratingCount: '5.2K',
+    etaMins: 29,
+    costForTwo: 400,
+    cluster: 'cl-2',
+    distanceKm: 2.6,
+    offer: { text: 'WORK TABLES 3 TO 7 PM', sub: 'Swiggy Spaces' },
+    hue: 20,
+    veg: false,
+    fssai: '12722008000456',
+    closingBags: true,
+    spaces: true,
+  },
+  {
+    id: 'r-thalighar',
+    name: 'Thali Ghar',
+    cuisines: ['Thali', 'Home Style', 'North Indian'],
+    rating: 4.3,
+    ratingCount: '7.5K',
+    etaMins: 27,
+    costForTwo: 190,
+    cluster: 'cl-1',
+    distanceKm: 2.0,
+    offer: { text: 'UNLIMITED THALI ₹149', sub: 'Student price' },
+    hue: 30,
+    veg: true,
+    closingBags: false,
+  },
+  {
+    id: 'r-burgerbay',
+    name: 'Burger Bay',
+    cuisines: ['Burgers', 'Fries', 'Shakes'],
+    rating: 4.1,
+    ratingCount: '11.1K',
+    etaMins: 30,
+    costForTwo: 280,
+    cluster: 'cl-2',
+    distanceKm: 3.1,
+    offer: { text: '₹125 COMBO', sub: 'Burger + fries' },
+    hue: 12,
+    veg: false,
+    closingBags: false,
+  },
+];
+
+const m = (id, name, price, opts = {}) => ({
+  id,
+  name,
+  price,
+  veg: opts.veg ?? true,
+  bestseller: opts.bestseller ?? false,
+  rating: opts.rating ?? null,
+  ratingCount: opts.ratingCount ?? null,
+  desc: opts.desc ?? '',
+  customisable: opts.customisable ?? false,
+  hue: opts.hue ?? 28,
+  serves: opts.serves ?? 1,
+});
+
+export const MENUS = {
+  'r-tandoor': [
+    {
+      section: 'Student Specials',
+      items: [
+        m('d-t1', 'Paneer Butter Masala + 2 Butter Roti', 169, { bestseller: true, rating: 4.4, ratingCount: '1.2K', desc: 'Our most-ordered hostel combo. Rich tomato gravy, fresh paneer.', customisable: true, hue: 20 }),
+        m('d-t2', 'Dal Makhani Bowl', 129, { rating: 4.2, ratingCount: '820', desc: 'Slow-cooked black dal, finished with cream.', hue: 32 }),
+        m('d-t3', 'Chicken Tikka Masala + Rice', 219, { veg: false, bestseller: true, rating: 4.5, ratingCount: '2.1K', desc: 'Char-grilled chicken tikka in a thick onion-tomato masala.', customisable: true, hue: 10 }),
+      ],
+    },
+    {
+      section: 'Biryani',
+      items: [
+        m('d-t4', 'Hyderabadi Chicken Biryani', 249, { veg: false, bestseller: true, rating: 4.6, ratingCount: '3.4K', desc: 'Dum-cooked long grain rice, raita and salan included.', serves: 1, hue: 26 }),
+        m('d-t5', 'Veg Dum Biryani', 189, { rating: 4.1, ratingCount: '960', desc: 'Seasonal vegetables, saffron rice, fried onion.', hue: 36 }),
+      ],
+    },
+    {
+      section: 'Breads & Sides',
+      items: [
+        m('d-t6', 'Butter Naan', 45, { rating: 4.3, ratingCount: '540' }),
+        m('d-t7', 'Tandoori Roti', 25, {}),
+        m('d-t8', 'Boondi Raita', 55, { hue: 42 }),
+        m('d-t9', 'Green Salad', 40, { hue: 90 }),
+      ],
+    },
+  ],
+  'r-southbowl': [
+    {
+      section: 'Tiffins · all day',
+      items: [
+        m('d-s1', 'Masala Dosa', 89, { bestseller: true, rating: 4.6, ratingCount: '2.8K', desc: 'Crisp dosa, potato masala, sambar and two chutneys.', customisable: true, hue: 38 }),
+        m('d-s2', 'Idli Vada Combo (2+1)', 79, { bestseller: true, rating: 4.4, ratingCount: '1.9K', desc: 'Steamed idlis and a medu vada with sambar.', hue: 44 }),
+        m('d-s3', 'Ghee Pongal', 95, { rating: 4.3, ratingCount: '710', desc: 'Rice and moong dal tempered with pepper, cumin and ghee.', hue: 40 }),
+        m('d-s4', 'Rava Upma', 69, { rating: 4.0, ratingCount: '420', hue: 46 }),
+      ],
+    },
+    {
+      section: 'Meals',
+      items: [
+        m('d-s5', 'South Indian Meals Plate', 159, { rating: 4.5, ratingCount: '1.1K', desc: 'Rice, sambar, rasam, two poriyals, curd and payasam.', serves: 1, hue: 34 }),
+        m('d-s6', 'Curd Rice', 69, { hue: 50 }),
+      ],
+    },
+    {
+      section: 'Coffee',
+      items: [
+        m('d-s7', 'Filter Coffee', 39, { bestseller: true, rating: 4.7, ratingCount: '4.2K', hue: 24 }),
+        m('d-s8', 'Badam Milk', 59, { hue: 42 }),
+      ],
+    },
+  ],
+  'r-chaipoint': [
+    {
+      section: 'Late night · open till 2 AM',
+      items: [
+        m('d-c1', 'Masala Maggi', 69, { bestseller: true, rating: 4.5, ratingCount: '6.1K', desc: 'The 1 AM classic. Butter, masala, extra veg.', customisable: true, hue: 40 }),
+        m('d-c2', 'Cheese Maggi', 89, { rating: 4.4, ratingCount: '3.2K', hue: 44 }),
+        m('d-c3', 'Grilled Cheese Sandwich', 79, { rating: 4.2, ratingCount: '1.4K', hue: 38 }),
+        m('d-c4', 'Bun Omelette', 59, { veg: false, rating: 4.1, ratingCount: '890', hue: 34 }),
+      ],
+    },
+    {
+      section: 'Chai & Coffee',
+      items: [
+        m('d-c5', 'Kulhad Chai', 29, { bestseller: true, rating: 4.6, ratingCount: '8.4K', hue: 26 }),
+        m('d-c6', 'Ginger Lemon Honey', 45, { hue: 48 }),
+        m('d-c7', 'Cold Coffee', 79, { rating: 4.3, ratingCount: '2.1K', hue: 22 }),
+      ],
+    },
+  ],
+  'r-wokbox': [
+    {
+      section: 'Noodles & Rice',
+      items: [
+        m('d-w1', 'Hakka Noodles', 139, { bestseller: true, rating: 4.2, ratingCount: '1.6K', customisable: true, hue: 44 }),
+        m('d-w2', 'Chilli Garlic Fried Rice', 149, { rating: 4.1, ratingCount: '980', hue: 36 }),
+        m('d-w3', 'Chicken Schezwan Noodles', 179, { veg: false, bestseller: true, rating: 4.3, ratingCount: '2.2K', hue: 10 }),
+      ],
+    },
+    {
+      section: 'Starters',
+      items: [
+        m('d-w4', 'Chilli Paneer (Dry)', 169, { rating: 4.4, ratingCount: '1.3K', hue: 14 }),
+        m('d-w5', 'Veg Momos (8 pcs)', 99, { bestseller: true, rating: 4.3, ratingCount: '3.1K', hue: 48 }),
+        m('d-w6', 'Chicken Momos (8 pcs)', 129, { veg: false, rating: 4.4, ratingCount: '2.6K', hue: 46 }),
+      ],
+    },
+  ],
+  'r-pizzaloft': [
+    {
+      section: 'Pizzas',
+      items: [
+        m('d-p1', 'Margherita (Medium)', 199, { bestseller: true, rating: 4.3, ratingCount: '2.4K', customisable: true, hue: 16 }),
+        m('d-p2', 'Farmhouse (Medium)', 279, { rating: 4.2, ratingCount: '1.8K', customisable: true, hue: 20 }),
+        m('d-p3', 'Peri Peri Chicken (Medium)', 329, { veg: false, rating: 4.4, ratingCount: '2.0K', customisable: true, hue: 8 }),
+      ],
+    },
+    {
+      section: 'Sides',
+      items: [
+        m('d-p4', 'Garlic Bread', 119, { rating: 4.1, ratingCount: '1.1K', hue: 38 }),
+        m('d-p5', 'Choco Lava Cake', 89, { bestseller: true, rating: 4.5, ratingCount: '2.9K', hue: 18 }),
+      ],
+    },
+  ],
+  'r-rollsmith': [
+    {
+      section: 'Rolls',
+      items: [
+        m('d-r1', 'Paneer Tikka Roll', 109, { bestseller: true, rating: 4.2, ratingCount: '1.5K', customisable: true, hue: 28 }),
+        m('d-r2', 'Egg Double Roll', 89, { veg: false, rating: 4.1, ratingCount: '1.2K', hue: 40 }),
+        m('d-r3', 'Chicken Seekh Roll', 139, { veg: false, bestseller: true, rating: 4.3, ratingCount: '2.3K', hue: 18 }),
+      ],
+    },
+  ],
+  'r-bakehouse': [
+    {
+      section: 'Counter bakes',
+      items: [
+        m('d-b1', 'Chocolate Truffle Pastry', 95, { bestseller: true, rating: 4.6, ratingCount: '1.8K', hue: 20 }),
+        m('d-b2', 'Veg Puff', 35, { bestseller: true, rating: 4.3, ratingCount: '2.6K', hue: 36 }),
+        m('d-b3', 'Croissant', 85, { rating: 4.4, ratingCount: '740', hue: 40 }),
+        m('d-b4', 'Garlic Focaccia', 120, { rating: 4.5, ratingCount: '410', hue: 44 }),
+        m('d-b5', 'Blueberry Muffin', 75, { rating: 4.2, ratingCount: '520', hue: 30 }),
+      ],
+    },
+  ],
+  'r-cafedelta': [
+    {
+      section: 'All day',
+      items: [
+        m('d-cd1', 'Cappuccino', 149, { bestseller: true, rating: 4.4, ratingCount: '1.1K', hue: 24 }),
+        m('d-cd2', 'Pesto Pasta', 249, { rating: 4.3, ratingCount: '680', hue: 86 }),
+        m('d-cd3', 'Club Sandwich', 199, { veg: false, rating: 4.2, ratingCount: '540', hue: 38 }),
+        m('d-cd4', 'Belgian Waffle', 179, { rating: 4.5, ratingCount: '920', hue: 34 }),
+      ],
+    },
+  ],
+  'r-thalighar': [
+    {
+      section: 'Thalis',
+      items: [
+        m('d-th1', 'Unlimited Veg Thali', 149, { bestseller: true, rating: 4.4, ratingCount: '3.2K', desc: '4 rotis, rice, 2 sabzi, dal, curd, salad, sweet. Refills free.', serves: 1, hue: 32 }),
+        m('d-th2', 'Mini Thali', 99, { rating: 4.2, ratingCount: '1.4K', hue: 36 }),
+        m('d-th3', 'Rajma Chawal', 119, { bestseller: true, rating: 4.5, ratingCount: '2.1K', hue: 22 }),
+      ],
+    },
+  ],
+  'r-burgerbay': [
+    {
+      section: 'Burgers',
+      items: [
+        m('d-bb1', 'Classic Veg Burger', 99, { bestseller: true, rating: 4.1, ratingCount: '2.2K', customisable: true, hue: 34 }),
+        m('d-bb2', 'Crispy Chicken Burger', 159, { veg: false, bestseller: true, rating: 4.3, ratingCount: '3.1K', customisable: true, hue: 26 }),
+        m('d-bb3', 'Peri Fries', 89, { rating: 4.2, ratingCount: '1.7K', hue: 40 }),
+        m('d-bb4', 'Oreo Thick Shake', 139, { rating: 4.4, ratingCount: '1.3K', hue: 18 }),
+      ],
+    },
+  ],
+};
+
+export const FOOD_CATEGORIES = [
+  { id: 'c1', name: 'Biryani', hue: 26 },
+  { id: 'c2', name: 'Dosa', hue: 38 },
+  { id: 'c3', name: 'Pizza', hue: 14 },
+  { id: 'c4', name: 'Rolls', hue: 28 },
+  { id: 'c5', name: 'Chai', hue: 32 },
+  { id: 'c6', name: 'Burger', hue: 20 },
+  { id: 'c7', name: 'Thali', hue: 34 },
+  { id: 'c8', name: 'Momos', hue: 46 },
+  { id: 'c9', name: 'Cake', hue: 18 },
+  { id: 'c10', name: 'Maggi', hue: 42 },
+];

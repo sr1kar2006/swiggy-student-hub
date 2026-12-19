@@ -1,0 +1,22 @@
+# Dependencies & build output
+prototype/node_modules/
+prototype/dist/
+node_modules/
+dist/
+.DS_Store
+Thumbs.db
+*.log
+
+# Large local UI reference media / raw exports (excluded from Git)
+swiggy UI refference video..MP4
+*.MP4
+*.mp4
+*.zip
+export-everything/
+figr.design.png
+IMG_4563.PNG
+IMG_4564.PNG
+IMG_4565.PNG
+Swiggy Batch and Swiggy Campus Chapter (1).pdf
+*.env
+.env*

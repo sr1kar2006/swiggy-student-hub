@@ -1,0 +1,145 @@
+// Open Batch fixtures the simulation starts from.
+// Values are "at demo start"; the tick engine grows them from here.
+
+import { makeBatchId } from '../lib/otp.js';
+
+export function seedBatches(nowMins) {
+  const mk = (o) => ({
+    id: o.id,
+    vertical: o.vertical,
+    sourceId: o.sourceId,
+    sourceName: o.sourceName,
+    dropPointId: o.dropPointId,
+    dropPointName: o.dropPointName,
+    cap: o.cap,
+    value: o.value,
+    orderCount: o.orderCount,
+    state: 'open',
+    secondsLeft: o.minsLeft * 60,
+    timerTotalS: o.timerMins * 60,
+    kind: o.kind || 'live', // 'live' | 'scheduled'
+    scheduledId: o.scheduledId || null,
+    joinRatePerMin: o.joinRate ?? 0.35,
+    aheadAnchors: o.aheadAnchors || 0,
+    youIn: false,
+    members: [],
+    pickupClusters: o.pickupClusters || 1,
+  });
+
+  return [
+    mk({
+      id: makeBatchId(2041),
+      vertical: 'food',
+      sourceId: 'r-tandoor',
+      sourceName: 'Tandoor Junction',
+      dropPointId: 'dp-main-gate',
+      dropPointName: 'Main Gate',
+      cap: 3600,
+      value: 720,
+      orderCount: 3,
+      minsLeft: 22,
+      timerMins: 45,
+      joinRate: 0.42,
+      aheadAnchors: 3,
+      pickupClusters: 1,
+    }),
+    mk({
+      id: makeBatchId(3318),
+      vertical: 'food',
+      sourceId: 'r-southbowl',
+      sourceName: 'South Bowl Tiffins',
+      dropPointId: 'dp-main-gate',
+      dropPointName: 'Main Gate',
+      cap: 1600,
+      value: 540,
+      orderCount: 3,
+      minsLeft: 24,
+      timerMins: 30,
+      joinRate: 0.3,
+      aheadAnchors: 1,
+    }),
+    mk({
+      id: makeBatchId(5520),
+      vertical: 'food',
+      sourceId: 'r-chaipoint',
+      sourceName: 'Midnight Chai Co.',
+      dropPointId: 'dp-main-gate',
+      dropPointName: 'Main Gate',
+      cap: 1200,
+      value: 310,
+      orderCount: 4,
+      minsLeft: 12,
+      timerMins: 20,
+      joinRate: 0.55,
+    }),
+    mk({
+      id: makeBatchId(7714),
+      vertical: 'instamart',
+      sourceId: 'ds-pilani-1',
+      sourceName: 'Instamart · Pilani 1',
+      dropPointId: 'dp-main-gate',
+      dropPointName: 'Main Gate',
+      cap: 4000,
+      value: 2680,
+      orderCount: 9,
+      minsLeft: 48,
+      timerMins: 180,
+      joinRate: 0.5,
+    }),
+    // The 10:45 PM night drop. Every Closing Bag and late surplus order rides
+    // this one run, which is what makes a ₹149 bag cost ₹9 to deliver.
+    mk({
+      id: makeBatchId(9045),
+      vertical: 'food',
+      sourceId: 'mixed-surplus',
+      sourceName: 'Night / Surplus drop',
+      dropPointId: 'dp-main-gate',
+      dropPointName: 'Main Gate',
+      cap: 4000,
+      value: 1880,
+      orderCount: 14,
+      minsLeft: Math.max(6, 22 * 60 + 45 - nowMins),
+      timerMins: 120,
+      joinRate: 0.6,
+      kind: 'scheduled',
+      scheduledId: 'sd-night',
+      pickupClusters: 3,
+    }),
+    mk({
+      id: makeBatchId(7715),
+      vertical: 'instamart',
+      sourceId: 'ds-pilani-1',
+      sourceName: 'Instamart · Pilani 1',
+      dropPointId: 'dp-main-gate',
+      dropPointName: 'Main Gate',
+      cap: 1000,
+      value: 420,
+      orderCount: 3,
+      minsLeft: 92,
+      timerMins: 120,
+      joinRate: 0.28,
+    }),
+  ];
+}
+
+/** Anonymous co-members — the UI never shows who they are, only the count. */
+export const MEMBER_HINTS = [
+  'Bhavan A · 2nd year',
+  'Bhavan A · 1st year',
+  'Bhavan B · 3rd year',
+  'Bhavan C · 2nd year',
+  'Bhavan D · 4th year',
+  'Bhavan A · 3rd year',
+  'Bhavan C · 1st year',
+];
+
+export const SAMPLE_CARTS = [
+  { label: 'Dal + 2 roti', value: 174 },
+  { label: '1 thali', value: 149 },
+  { label: 'Biryani', value: 249 },
+  { label: 'Maggi + chai', value: 98 },
+  { label: 'Roll + coke', value: 151 },
+  { label: 'Dosa + coffee', value: 128 },
+  { label: 'Momos', value: 99 },
+  { label: 'Burger combo', value: 188 },
+];
