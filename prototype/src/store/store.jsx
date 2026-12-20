@@ -2,7 +2,7 @@ import React, { createContext, useContext, useEffect, useMemo, useReducer, useRe
 import { seedBatches, MEMBER_HINTS, SAMPLE_CARTS } from '../data/batches.js';
 import { BULK_UNLOCKS, FLASH_SURPLUS, CLOSING_BAGS } from '../data/surplus.js';
 import { DROP_POINTS, dropPointById } from '../data/campus.js';
-import { TIMETABLE, SUGGESTED_PLAN } from '../data/ahead.js';
+import { EMPTY_TIMETABLE } from '../data/ahead.js';
 import { feeForCount, creditBack, buildBill } from '../lib/pricing.js';
 import { shouldLock, lockReason, nextTierNudge, TAG_ALONG_WINDOW_S } from '../lib/batchEngine.js';
 import { makeOtp, makeOrderId } from '../lib/otp.js';
@@ -13,7 +13,7 @@ const DEMO_START_MINS = 20 * 60 + 8; // 8:08 PM — prime dinner-Batch hour
 
 const initial = () => ({
   // ---- navigation ----
-  stack: [{ screen: 'splash', params: {} }],
+  stack: [{ screen: 'food', params: {} }],
   tab: 'food',
   foodNav: 'food', // food | bolt | gourmet | eatright | reorder
   sheet: null,
@@ -36,7 +36,9 @@ const initial = () => ({
   dropPointId: 'dp-main-gate',
   studentRewards: false,
   swiggyMoney: 86,
-  batchCredits: 14, // Example earned credits from earlier Batch fee drops
+  batchCredits: 14, // Earned credits from earlier Batch fee drops
+  brCredits: 18, // Earned Below Retail credits from earlier completed Bulk Unlock pools
+  bulkFallbackRule: 'shift', // 'shift' | 'cancel' | 'normal'
   noShows: 0,
   streak: 14,
 
@@ -56,12 +58,13 @@ const initial = () => ({
   activeOrderId: null,
 
   // ---- ahead ----
-  aheadPlan: SUGGESTED_PLAN.map((p) => ({ ...p })),
+  aheadPlan: [],
   aheadConfirmed: false,
-  timetable: TIMETABLE,
-  semesterTimetable: TIMETABLE,
+  timetable: EMPTY_TIMETABLE,
+  semesterTimetable: EMPTY_TIMETABLE,
   dayOverrides: {},
-  semesterAppliedAt: 'Active for every week',
+  customAheadTimes: {},
+  semesterAppliedAt: 'Not set yet',
 
   // ---- surplus ----
   unlocks: BULK_UNLOCKS.map((u) => ({ ...u })),
@@ -305,7 +308,24 @@ function reducer(state, action) {
     // ---------------- orders / payment ----------------
     case 'PLACE_ORDER': {
       const o = action.order;
-      return {
+      const bulkIds = new Set((o.items || []).map((it) => it.bulkUnlockId).filter(Boolean));
+      let brEarned = 0;
+      const unlocks = bulkIds.size
+        ? state.unlocks.map((u) => {
+            if (!bulkIds.has(u.id)) return u;
+            const nextJoined = u.joined + 1;
+            const hit = nextJoined >= u.needed;
+            if (hit) brEarned += Math.max(0, u.mrp - u.unlockPrice);
+            return {
+              ...u,
+              joined: nextJoined,
+              youIn: true,
+              fallbackRule: o.bulkFallbackRule || state.bulkFallbackRule,
+            };
+          })
+        : state.unlocks;
+
+      let nextState = {
         ...state,
         orders: [o, ...state.orders],
         activeOrderId: o.id,
@@ -313,9 +333,19 @@ function reducer(state, action) {
         decision: null,
         waitMins: null,
         tagAlong: null,
+        unlocks,
         swiggyMoney: Math.max(0, state.swiggyMoney - (o.bill?.swiggyMoneyApplied || 0)),
         batchCredits: Math.max(0, state.batchCredits - (o.bill?.batchCreditsApplied || 0)),
+        brCredits: Math.max(0, state.brCredits - (o.bill?.brCreditsApplied || 0)) + brEarned,
       };
+      if (brEarned > 0) {
+        nextState = addToast(nextState, {
+          kind: 'money',
+          title: `Pool unlocked: +₹${brEarned} BR Credits`,
+          body: 'Extra wholesale tier unlocked! Added to your Below Retail Credits.',
+        });
+      }
+      return nextState;
     }
     case 'UPDATE_ORDER':
       return {
@@ -423,6 +453,17 @@ function reducer(state, action) {
         },
       );
     }
+    case 'ADD_CUSTOM_AHEAD_TIME': {
+      const cur = state.customAheadTimes?.[action.windowId] || [];
+      if (cur.includes(action.time)) return state;
+      return {
+        ...state,
+        customAheadTimes: {
+          ...state.customAheadTimes,
+          [action.windowId]: [...cur, action.time],
+        },
+      };
+    }
     case 'AHEAD_CONFIRM':
       return addToast({ ...state, aheadConfirmed: true, aheadPlan: action.plan }, {
         kind: 'campus',
@@ -431,6 +472,8 @@ function reducer(state, action) {
       });
 
     // ---------------- surplus ----------------
+    case 'SET_BULK_FALLBACK':
+      return { ...state, bulkFallbackRule: action.rule };
     case 'JOIN_UNLOCK': {
       const unlocks = state.unlocks.map((u) =>
         u.id === action.unlockId ? { ...u, joined: u.joined + 1, youIn: true } : u,
@@ -667,7 +710,7 @@ function tick(state, dt) {
     s.flash = s.flash.map((f) => (Math.random() < 0.35 && f.left > 1 ? { ...f, left: f.left - 1 } : f));
     s.bags = s.bags.map((b) => (Math.random() < 0.18 && b.left > 1 ? { ...b, left: b.left - 1 } : b));
     s.unlocks = s.unlocks.map((u) =>
-      Math.random() < 0.25 && u.joined < u.needed ? { ...u, joined: u.joined + 1 } : u,
+      Math.random() < 0.25 && u.joined < u.needed - 2 ? { ...u, joined: u.joined + 1 } : u,
     );
   }
 

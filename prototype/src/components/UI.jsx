@@ -10,7 +10,7 @@ export function AppBar({ title, sub, onBack, right, flat, bg }) {
   return (
     <div className="appbar" style={flat ? { borderBottom: 0, background: bg || '#fff' } : bg ? { background: bg } : undefined}>
       <div className="appbar-row">
-        <button className="iconbtn" onClick={onBack || (() => dispatch({ type: 'BACK' }))} aria-label="Back">
+        <button className="iconbtn" data-wt="appbar-back" onClick={onBack || (() => dispatch({ type: 'BACK' }))} aria-label="Back">
           <IcBack size={21} />
         </button>
         <div className="grow">
@@ -45,16 +45,16 @@ export function Rating({ value, count, size = 'm' }) {
 }
 
 /* ---------------- Stepper / Add ---------------- */
-export function AddControl({ qty, onAdd, onRemove, small, customisable }) {
+export function AddControl({ qty, onAdd, onRemove, small, customisable, dataWt }) {
   if (!qty) {
     return (
-      <button className={`addbtn${small ? ' sm' : ''}`} onClick={onAdd}>
+      <button data-wt={dataWt} className={`addbtn${small ? ' sm' : ''}`} onClick={onAdd}>
         ADD{customisable ? <sup style={{ fontSize: 8, marginLeft: 1 }}>+</sup> : null}
       </button>
     );
   }
   return (
-    <div className={`stepper${small ? ' sm' : ''}`}>
+    <div data-wt={dataWt} className={`stepper${small ? ' sm' : ''}`}>
       <button onClick={onRemove}>−</button>
       <span className="tnum">{qty}</span>
       <button onClick={onAdd}>+</button>

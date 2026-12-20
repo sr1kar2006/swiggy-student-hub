@@ -203,6 +203,7 @@ export default function Account() {
             {/* THE DISCOVERY POINT: Student Rewards */}
             <button
               className="set-row"
+              data-wt="student-rewards-row"
               onClick={() => go(state.verified ? 'hub' : 'hubIntro')}
               style={{ padding: '15px 16px' }}
             >

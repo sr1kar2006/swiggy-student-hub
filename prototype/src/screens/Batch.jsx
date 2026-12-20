@@ -15,9 +15,9 @@ export function BatchHub() {
   return (
     <div style={{ position: 'absolute', inset: 0, background: '#fff' }}>
       <div className="body pad-status" style={{ paddingBottom: 140 }}>
-        <AppBar title="Batch" sub="Shared Main Gate delivery" />
+        <AppBar title="Batch" sub="Shared Main Gate delivery · Instamart & Food" />
 
-        {/* Hero image card with Order Now prompt */}
+        {/* Hero image card */}
         <div style={{ padding: '12px 16px 6px' }}>
           <div
             style={{
@@ -30,39 +30,68 @@ export function BatchHub() {
           >
             <img
               src={`${import.meta.env.BASE_URL}images/food8.jpg`}
-              alt="Order food with Batch"
+              alt="Order food and groceries with Batch"
               style={{ width: '100%', height: '100%', objectFit: 'cover' }}
             />
             <div
               style={{
                 position: 'absolute',
                 inset: 0,
-                background: 'linear-gradient(180deg, rgba(0,0,0,0.12) 0%, rgba(12,15,20,0.86) 80%)',
+                background: 'linear-gradient(180deg, rgba(0,0,0,0.12) 0%, rgba(12,15,20,0.88) 80%)',
                 padding: 16,
                 display: 'flex',
                 flexDirection: 'column',
                 justifyContent: 'flex-end',
               }}
             >
+              <div className="row gap2" style={{ marginBottom: 6 }}>
+                <span className="pill" style={{ background: '#fff', color: 'var(--ink-1)', fontWeight: 800, fontSize: 10 }}>Instamart</span>
+                <span className="pill brand" style={{ fontWeight: 800, fontSize: 10 }}>Food</span>
+              </div>
               <div style={{ font: '800 22px/1.15 var(--font)', color: '#fff' }}>
                 Order together, pay as low as ₹9
               </div>
               <div style={{ font: '500 12.5px/1.35 var(--font)', color: 'rgba(255,255,255,0.86)', marginTop: 4 }}>
-                Batch and Tag-Along apply right inside your cart when you place an order.
+                Pool Instamart groceries or same-restaurant Food right in your cart.
               </div>
             </div>
           </div>
         </div>
 
-        {/* How it works */}
-        <div style={{ padding: '18px 16px 6px' }}>
+        {/* How it works: Batch + Tag-Along + Dual Channel */}
+        <div data-wt="batch-how-card" style={{ padding: '16px 16px 6px' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, marginBottom: 14 }}>
+            <div className="card-flat" style={{ padding: 11, background: '#fff' }}>
+              <div className="t-caps c-brand" style={{ fontWeight: 800 }}>BATCH</div>
+              <div className="t-h3" style={{ marginTop: 3 }}>Wait 15 to 45 min</div>
+              <div className="t-caps c5" style={{ marginTop: 2 }}>Fee drops ₹55 to ₹9</div>
+            </div>
+            <div className="card-flat" style={{ padding: 11, background: '#fff' }}>
+              <div className="t-caps c-green" style={{ fontWeight: 800 }}>TAG-ALONG</div>
+              <div className="t-h3" style={{ marginTop: 3 }}>Ships right now</div>
+              <div className="t-caps c5" style={{ marginTop: 2 }}>₹25 flat, zero wait</div>
+            </div>
+          </div>
+
+          <div className="card-flat" style={{ padding: '10px 12px', marginBottom: 16, background: 'var(--surface-2)' }}>
+            <div className="row-b" style={{ padding: '3px 0' }}>
+              <span className="t-cap c2">Instamart</span>
+              <span className="t-caps c4">All items share 1 dark store</span>
+            </div>
+            <div className="divider" style={{ margin: '6px 0' }} />
+            <div className="row-b" style={{ padding: '3px 0' }}>
+              <span className="t-cap c2">Food Delivery</span>
+              <span className="t-caps c4">Pools per restaurant</span>
+            </div>
+          </div>
+
           <SecTitle>How it works</SecTitle>
           <div className="col gap3">
             {[
-              { n: '1', title: 'Add food to your cart', sub: 'Pick items from any restaurant in the Food section.' },
-              { n: '2', title: 'Choose your wait time', sub: 'Tap Save with Batch in your cart and pick 15, 30, or 45 minutes.' },
-              { n: '3', title: 'Pick a live Batch or Tag-Along', sub: 'Join an open Batch or pair instantly with one other student.' },
-              { n: '4', title: 'Keep your own bill and OTP', sub: 'Pay separately and collect your own bag at Main Gate.' },
+              { n: '1', title: 'Add items to Cart', sub: 'Shop Instamart groceries or any Food restaurant.' },
+              { n: '2', title: 'Pick wait time in Cart', sub: 'Tap Save with Batch and choose 15, 30, or 45 min.' },
+              { n: '3', title: 'Join a Batch or Tag-Along', sub: 'Wait for lower tiers or piggyback a leaving rider.' },
+              { n: '4', title: 'Own bill and OTP', sub: 'Pay separately and collect at Main Gate.' },
             ].map((step) => (
               <div key={step.n} className="row gap3" style={{ alignItems: 'flex-start' }}>
                 <div
@@ -91,7 +120,7 @@ export function BatchHub() {
         </div>
 
         {/* Fee tiers table */}
-        <div style={{ padding: '18px 16px 10px' }}>
+        <div data-wt="batch-tiers-card" style={{ padding: '18px 16px 10px' }}>
           <SecTitle>Delivery fee by orders in the run</SecTitle>
           <div className="card-flat" style={{ overflow: 'hidden' }}>
             {FEE_TIERS.map((t, i) => (
@@ -118,7 +147,7 @@ export function BatchHub() {
         </div>
 
         {/* Batch Credits & Fee-Drop Info Center */}
-        <div style={{ padding: '12px 16px 18px' }}>
+        <div data-wt="batch-credits-info" style={{ padding: '12px 16px 18px' }}>
           <div className="row-b" style={{ marginBottom: 8 }}>
             <SecTitle style={{ marginBottom: 0 }}>Batch Credits</SecTitle>
             {state.batchCredits > 0 && (
@@ -127,32 +156,39 @@ export function BatchHub() {
               </span>
             )}
           </div>
-          <div className="card-flat" style={{ padding: 14 }}>
-            <div className="t-bodys c2" style={{ lineHeight: 1.45, marginBottom: 12 }}>
-              If you join a Batch at <b>₹19</b> and more students join so the fee drops to <b>₹12</b>, you always keep the extra <b>₹7</b> saving.
+          <div className="card-flat" style={{ padding: 12 }}>
+            <div className="row-b" style={{ padding: '4px 0' }}>
+              <span className="t-cap c2">Online payment</span>
+              <span className="t-caps c-green" style={{ fontWeight: 700 }}>Fee drops refund as Batch Credits</span>
             </div>
-            <div className="col gap2">
-              <div style={{ padding: '10px 12px', borderRadius: 12, background: 'var(--green-tint)' }}>
-                <div className="t-cap" style={{ fontWeight: 800, color: '#145a38' }}>When you pay online (prepaid)</div>
-                <div className="t-caps c3" style={{ marginTop: 3, lineHeight: 1.4 }}>
-                  The extra ₹7 converts into Batch Credits. On your next order, apply these credits on top of your regular Batch discount.
-                </div>
-              </div>
-              <div style={{ padding: '10px 12px', borderRadius: 12, background: 'var(--brand-tint)' }}>
-                <div className="t-cap" style={{ fontWeight: 800, color: '#9a4300' }}>When you pay Cash on Delivery</div>
-                <div className="t-caps c3" style={{ marginTop: 3, lineHeight: 1.4 }}>
-                  You receive a notification that your order total has been updated, and you save the extra ₹7 directly at pickup.
-                </div>
-              </div>
+            <div className="divider" style={{ margin: '7px 0' }} />
+            <div className="row-b" style={{ padding: '4px 0' }}>
+              <span className="t-cap c2">Cash on Delivery</span>
+              <span className="t-caps c4">Payable updates live before pickup</span>
             </div>
           </div>
         </div>
       </div>
 
       <div className="cta-bar">
-        <button className="btn block lg" onClick={() => dispatch({ type: 'TAB', tab: 'food' })}>
-          Order now
-        </button>
+        <div className="row gap2">
+          <button
+            className="btn lg campus"
+            data-wt="batch-order-im"
+            style={{ flex: 1 }}
+            onClick={() => dispatch({ type: 'TAB', tab: 'instamart' })}
+          >
+            Order Instamart
+          </button>
+          <button
+            className="btn lg"
+            data-wt="batch-order-food"
+            style={{ flex: 1 }}
+            onClick={() => dispatch({ type: 'TAB', tab: 'food' })}
+          >
+            Order Food
+          </button>
+        </div>
       </div>
     </div>
   );

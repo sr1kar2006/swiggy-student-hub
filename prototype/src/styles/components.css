@@ -511,7 +511,7 @@
   background: linear-gradient(90deg, var(--brand), #ffb061);
   transition: width 0.5s cubic-bezier(0.22, 1, 0.36, 1);
 }
-.bar.campus > i { background: linear-gradient(90deg, var(--campus), #a98bff); }
+.bar.campus > i { background: linear-gradient(90deg, var(--brand), #ffa94d); }
 .bar.green > i { background: linear-gradient(90deg, var(--green), #4fd0a0); }
 .bar .lockline {
   position: absolute;
@@ -636,7 +636,7 @@
   border: 1px solid var(--line);
 }
 .callout.brand { background: var(--brand-tint); border-color: var(--brand-tint-2); }
-.callout.campus { background: var(--campus-tint); border-color: #e0d6ff; }
+.callout.campus { background: var(--brand-tint); border-color: var(--brand-tint-2); }
 .callout.green { background: var(--green-tint); border-color: #cdeede; }
 .callout.amber { background: var(--amber-tint); border-color: #f6e3bd; }
 .callout.red { background: var(--red-tint); border-color: #f8d4d8; }
@@ -922,7 +922,7 @@
   background: linear-gradient(135deg, #fc8019 0%, #ffa94d 100%);
 }
 .dark-gradient {
-  background: linear-gradient(160deg, #241a3d 0%, #11131c 100%);
+  background: linear-gradient(160deg, #171b22 0%, #0d1016 100%);
 }
 
 /* ============================================================

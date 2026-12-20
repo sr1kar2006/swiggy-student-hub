@@ -3,7 +3,7 @@ import { motion } from 'framer-motion';
 import { useStore } from '../store/store.jsx';
 import { mcp } from '../data/mcp/client.js';
 import {
-  AHEAD_WINDOWS, TIMETABLE_PRESETS, AHEAD_BENEFIT,
+  AHEAD_WINDOWS, TIMETABLE, AHEAD_BENEFIT,
   fmtMins, getWindowHint, getEffectiveClasses,
 } from '../data/ahead.js';
 import { RESTAURANTS, MENUS } from '../data/mcp/seed/food.js';
@@ -21,17 +21,22 @@ const FULL_DAYS = {
   Thu: 'Thursday', Fri: 'Friday', Sat: 'Saturday',
 };
 const WINDOW_ACCENTS = {
-  'w-lunch': { bg: '#fff4e8', fg: '#c25400', label: 'Midday' },
-  'w-snacks': { bg: '#eef5ff', fg: '#1d4ed8', label: 'Evening' },
-  'w-dinner': { bg: '#f3efff', fg: '#6d28d9', label: 'Night' },
-  'w-night': { bg: '#eef2f6', fg: '#334155', label: 'Late' },
+  'w-lunch': { bg: '#f4f6f8', fg: 'var(--ink-2)', label: 'Midday' },
+  'w-snacks': { bg: '#f4f6f8', fg: 'var(--ink-2)', label: 'Evening' },
+  'w-dinner': { bg: '#f4f6f8', fg: 'var(--ink-2)', label: 'Night' },
+  'w-night': { bg: '#f4f6f8', fg: 'var(--ink-2)', label: 'Late' },
+};
+const CUSTOM_TIME_CHOICES = {
+  'w-lunch': ['12:15 PM', '1:00 PM', '1:30 PM', '2:00 PM', '2:15 PM'],
+  'w-snacks': ['4:45 PM', '5:00 PM', '5:45 PM', '6:15 PM'],
+  'w-dinner': ['7:15 PM', '8:00 PM', '9:00 PM', '10:15 PM'],
+  'w-night': ['10:45 PM', '11:15 PM', '12:15 AM', '12:45 AM'],
 };
 
 /** Computes the upcoming Sunday through Saturday dates relative to today. */
 function buildUpcomingWeek() {
   const now = new Date();
-  const todayIdx = now.getDay(); // 0 = Sun ... 6 = Sat
-  // Next week starts on the coming Sunday (at least 1 day ahead)
+  const todayIdx = now.getDay();
   const daysToSunday = todayIdx === 0 ? 7 : 7 - todayIdx;
   const start = new Date(now.getFullYear(), now.getMonth(), now.getDate() + daysToSunday);
   const map = {};
@@ -102,19 +107,25 @@ export function AheadPlanner({ cartQueue = [], autoOpen = null, initialDay = 'Mo
   const { state, dispatch } = useStore();
   const [selectedDay, setSelectedDay] = useState(initialDay);
   const [picker, setPicker] = useState(null); // { day, windowId, timeSlot }
+  const [calculatingWindows, setCalculatingWindows] = useState(false);
+
+  // Custom delivery time editor per window
+  const [customWinId, setCustomWinId] = useState(null);
+  const [customTimeVal, setCustomTimeVal] = useState('');
+  const [selectedTimes, setSelectedTimes] = useState({}); // { [`${day}-${winId}`]: '1:30 PM' }
 
   // Semester timetable builder state
   const [semesterOpen, setSemesterOpen] = useState(false);
   const [draftTimetable, setDraftTimetable] = useState(() => cloneTimetable(state.semesterTimetable || state.timetable));
   const [builderDay, setBuilderDay] = useState('Mon');
-  const [newClass, setNewClass] = useState({ label: '', fromH: 10, toH: 12 });
+  const [newClass, setNewClass] = useState({ label: 'CS F211 Lecture', fromH: 10, toH: 12 });
   const [scanning, setScanning] = useState(false);
   const [resetTweaksOnApply, setResetTweaksOnApply] = useState(false);
 
   // Upcoming single-day tweak state
   const [tweakOpen, setTweakOpen] = useState(false);
   const [draftDayClasses, setDraftDayClasses] = useState([]);
-  const [extraClass, setExtraClass] = useState({ label: '', fromH: 11, toH: 12 });
+  const [extraClass, setExtraClass] = useState({ label: 'Systems Lab', fromH: 14, toH: 17 });
 
   // Cart-to-Ahead assignment queue (from Cart circular button)
   const queueItems = useMemo(
@@ -150,16 +161,25 @@ export function AheadPlanner({ cartQueue = [], autoOpen = null, initialDay = 'Mo
 
   const setSlot = (day, windowId, payload) => {
     const w = AHEAD_WINDOWS.find((x) => x.id === windowId);
+    const chosenTime = selectedTimes[`${day}-${windowId}`] || w?.defaultTime;
     const rest = plan.filter((p) => !(p.day === day && p.windowId === windowId));
     const nextPlan = payload
-      ? [...rest, { day, windowId, timeSlot: payload.timeSlot || w?.defaultTime, ...payload }]
+      ? [...rest, { day, windowId, timeSlot: payload.timeSlot || chosenTime, ...payload }]
       : rest;
     updatePlan(nextPlan);
     setPicker(null);
   };
 
   const setTimeOnly = (day, windowId, timeSlot) => {
-    updatePlan(plan.map((p) => (p.day === day && p.windowId === windowId ? { ...p, timeSlot } : p)));
+    setSelectedTimes((prev) => ({ ...prev, [`${day}-${windowId}`]: timeSlot }));
+    if (slotOf(day, windowId)) {
+      updatePlan(plan.map((p) => (p.day === day && p.windowId === windowId ? { ...p, timeSlot } : p)));
+    }
+  };
+
+  const triggerWindowCalc = () => {
+    setCalculatingWindows(true);
+    setTimeout(() => setCalculatingWindows(false), 850);
   };
 
   // Cart item assignment
@@ -208,8 +228,9 @@ export function AheadPlanner({ cartQueue = [], autoOpen = null, initialDay = 'Mo
   // Open Semester Builder
   const openSemesterBuilder = () => {
     setDraftTimetable(cloneTimetable(semesterTimetable));
-    setBuilderDay(selectedDay);
+    setBuilderDay(WEEKDAYS.includes(selectedDay) ? selectedDay : 'Mon');
     setResetTweaksOnApply(false);
+    setNewClass({ label: 'CS F211 Lecture', fromH: 10, toH: 12 });
     setSemesterOpen(true);
   };
 
@@ -223,7 +244,7 @@ export function AheadPlanner({ cartQueue = [], autoOpen = null, initialDay = 'Mo
       ...draftTimetable,
       [builderDay]: [...builderClasses, { label, from, to }].sort((a, b) => a.from - b.from),
     });
-    setNewClass({ label: '', fromH: 10, toH: 12 });
+    setNewClass({ label: 'MATH F211', fromH: 14, toH: 16 });
   };
 
   const removeDraftClass = (idx) => {
@@ -244,8 +265,8 @@ export function AheadPlanner({ cartQueue = [], autoOpen = null, initialDay = 'Mo
       type: 'TOAST',
       toast: {
         kind: 'info',
-        title: 'Copied to weekdays',
-        body: `${builderDay} schedule copied to Mon through Fri.`,
+        title: 'Applied across Mon to Fri',
+        body: `${builderDay} classes copied to every weekday.`,
       },
     });
   };
@@ -253,7 +274,7 @@ export function AheadPlanner({ cartQueue = [], autoOpen = null, initialDay = 'Mo
   const simulatePhotoScan = () => {
     setScanning(true);
     setTimeout(() => {
-      setDraftTimetable(cloneTimetable(TIMETABLE_PRESETS.engineering.data));
+      setDraftTimetable(cloneTimetable(TIMETABLE));
       setScanning(false);
       dispatch({
         type: 'TOAST',
@@ -273,12 +294,13 @@ export function AheadPlanner({ cartQueue = [], autoOpen = null, initialDay = 'Mo
       resetOverrides: resetTweaksOnApply,
     });
     setSemesterOpen(false);
+    triggerWindowCalc();
   };
 
   // Open Single-Day Tweak tool
   const openDayTweak = () => {
     setDraftDayClasses(dayClasses.map((c) => ({ ...c })));
-    setExtraClass({ label: '', fromH: 11, toH: 12 });
+    setExtraClass({ label: 'Systems Lab', fromH: 14, toH: 17 });
     setTweakOpen(true);
   };
 
@@ -301,17 +323,19 @@ export function AheadPlanner({ cartQueue = [], autoOpen = null, initialDay = 'Mo
     const from = Number(extraClass.fromH) * 60;
     const to = Math.max(from + 60, Number(extraClass.toH) * 60);
     setDraftDayClasses((prev) => [...prev, { label, from, to, extra: true }].sort((a, b) => a.from - b.from));
-    setExtraClass({ label: '', fromH: 11, toH: 12 });
+    setExtraClass({ label: 'Tutorial', fromH: 11, toH: 12 });
   };
 
   const saveDayTweak = () => {
     dispatch({ type: 'SET_DAY_OVERRIDE', day: selectedDay, classes: draftDayClasses });
     setTweakOpen(false);
+    triggerWindowCalc();
   };
 
   const clearDayTweak = () => {
     dispatch({ type: 'CLEAR_DAY_OVERRIDE', day: selectedDay });
     setTweakOpen(false);
+    triggerWindowCalc();
   };
 
   useEffect(() => {
@@ -321,13 +345,13 @@ export function AheadPlanner({ cartQueue = [], autoOpen = null, initialDay = 'Mo
   useEffect(() => {
     if (autoOpen === 'semester') {
       setDraftTimetable(cloneTimetable(semesterTimetable));
-      setBuilderDay(initialDay || 'Tue');
+      setBuilderDay(initialDay || 'Mon');
       setSemesterOpen(true);
       setTweakOpen(false);
     } else if (autoOpen === 'tweak') {
-      const eff = getEffectiveClasses(initialDay || 'Tue', semesterTimetable, dayOverrides);
+      const eff = getEffectiveClasses(initialDay || 'Thu', semesterTimetable, dayOverrides);
       setDraftDayClasses(eff.classes.map((c) => ({ ...c })));
-      setSelectedDay(initialDay || 'Tue');
+      setSelectedDay(initialDay || 'Thu');
       setTweakOpen(true);
       setSemesterOpen(false);
     } else {
@@ -346,6 +370,7 @@ export function AheadPlanner({ cartQueue = [], autoOpen = null, initialDay = 'Mo
           right={
             <button
               className="btn sm soft"
+              data-wt="ahead-semester-btn"
               style={{ height: 34, padding: '0 12px', fontSize: 12, borderRadius: 10 }}
               onClick={openSemesterBuilder}
             >
@@ -356,25 +381,24 @@ export function AheadPlanner({ cartQueue = [], autoOpen = null, initialDay = 'Mo
 
         {/* Cart-to-Ahead assignment tray when coming from Cart */}
         {queueItems.length > 0 && (
-          <div style={{ padding: '12px 14px 4px' }}>
+          <div style={{ padding: '12px 14px 4px' }} data-wt="ahead-queue-tray">
             <div
-              className="card"
+              className="card-flat"
               style={{
-                background: '#f2fbf6',
-                border: '1px solid #ccebd8',
+                background: '#fff',
                 padding: 14,
                 borderRadius: 16,
               }}
             >
               <div className="row-b" style={{ alignItems: 'flex-start', marginBottom: 10 }}>
                 <div>
-                  <div className="t-h3" style={{ color: '#0f5c3a' }}>
-                    Add cart items to next week
+                  <div className="t-h3">
+                    Schedule cart items for next week
                   </div>
-                  <div className="t-caps" style={{ color: '#2b6f4e', marginTop: 3, lineHeight: 1.35 }}>
+                  <div className="t-caps c5" style={{ marginTop: 2 }}>
                     {allPlaced
-                      ? 'Every item from your cart is scheduled below.'
-                      : 'Tap an item, pick a day, then tap Place here.'}
+                      ? 'All items scheduled below'
+                      : 'Tap each item, pick a day and window'}
                   </div>
                 </div>
                 <span className="pill green" style={{ fontWeight: 800, flex: 'none' }}>
@@ -383,12 +407,13 @@ export function AheadPlanner({ cartQueue = [], autoOpen = null, initialDay = 'Mo
               </div>
 
               <div className="hscroll" style={{ gap: 10, paddingBottom: 2 }}>
-                {queueItems.map((q) => {
+                {queueItems.map((q, qIdx) => {
                   const placed = assignedMap[q._qKey];
                   const isSelected = activeQueueKey === q._qKey;
                   return (
                     <button
                       key={q._qKey}
+                      data-wt={`ahead-queue-item-${qIdx}`}
                       onClick={() => setActiveQueueKey(q._qKey)}
                       className="card-flat"
                       style={{
@@ -397,9 +422,9 @@ export function AheadPlanner({ cartQueue = [], autoOpen = null, initialDay = 'Mo
                         padding: 10,
                         textAlign: 'left',
                         flex: 'none',
-                        borderRadius: 13,
-                        borderColor: isSelected ? '#0f7a4d' : placed ? '#8dd3ad' : '#dce8e1',
-                        background: isSelected ? '#e3f7ec' : '#fff',
+                        borderRadius: 12,
+                        borderColor: isSelected ? 'var(--brand)' : placed ? 'var(--green)' : 'var(--line)',
+                        background: isSelected ? 'var(--brand-tint)' : '#fff',
                       }}
                     >
                       <div className="row gap2" style={{ alignItems: 'center' }}>
@@ -499,6 +524,7 @@ export function AheadPlanner({ cartQueue = [], autoOpen = null, initialDay = 'Mo
                 return (
                   <button
                     key={d}
+                    data-wt={`ahead-day-${d}`}
                     onClick={() => setSelectedDay(d)}
                     style={{
                       minWidth: 68,
@@ -535,7 +561,7 @@ export function AheadPlanner({ cartQueue = [], autoOpen = null, initialDay = 'Mo
                       {info.month}
                     </div>
                     <div style={{ height: 1, background: on ? 'rgba(252,128,25,0.2)' : 'var(--line-2)', margin: '7px 0 6px' }} />
-                    <div style={{ font: '600 10px/1 var(--font)', color: 'var(--ink-4)' }}>
+                    <div style={{ font: '600 10px/1 var(--font)', color: countCls ? 'var(--ink-2)' : 'var(--ink-5)' }}>
                       {countCls ? `${countCls} class${countCls > 1 ? 'es' : ''}` : 'Free'}
                     </div>
                     {booked > 0 && (
@@ -554,7 +580,7 @@ export function AheadPlanner({ cartQueue = [], autoOpen = null, initialDay = 'Mo
         </div>
 
         {/* Section 2: Selected Day's Timetable Summary */}
-        <div style={{ padding: '12px 14px 0' }}>
+        <div style={{ padding: '12px 14px 0' }} data-wt="ahead-timetable-card">
           <div className="card" style={{ background: '#fff', padding: 14, borderRadius: 16 }}>
             <div className="row-b" style={{ alignItems: 'center', marginBottom: dayClasses.length ? 12 : 8 }}>
               <div>
@@ -570,7 +596,7 @@ export function AheadPlanner({ cartQueue = [], autoOpen = null, initialDay = 'Mo
                 <div className="t-caps c5" style={{ marginTop: 3 }}>
                   {dayClasses.length
                     ? `${dayClasses.length} scheduled class${dayClasses.length > 1 ? 'es' : ''}`
-                    : 'No classes on this day'}
+                    : 'No classes set yet for this day'}
                 </div>
               </div>
               <div className="row gap2" style={{ alignItems: 'center' }}>
@@ -585,6 +611,7 @@ export function AheadPlanner({ cartQueue = [], autoOpen = null, initialDay = 'Mo
                 )}
                 <button
                   className="btn sm ghost-dark"
+                  data-wt="ahead-tweak-btn"
                   style={{ height: 32, padding: '0 10px', fontSize: 11.5, borderRadius: 9 }}
                   onClick={openDayTweak}
                 >
@@ -630,161 +657,258 @@ export function AheadPlanner({ cartQueue = [], autoOpen = null, initialDay = 'Mo
             ) : (
               <div
                 style={{
-                  padding: '11px 12px',
-                  borderRadius: 11,
-                  background: '#f5fcf8',
-                  color: '#1b6a44',
+                  padding: '10px 12px',
+                  borderRadius: 10,
+                  background: 'var(--surface-2)',
+                  color: 'var(--ink-4)',
                   font: '600 12px/1.35 var(--font)',
                 }}
               >
-                No classes on {selectedDay}. All meal windows are open.
+                No classes on {selectedDay}. Tap Semester above to add classes.
               </div>
             )}
           </div>
         </div>
 
         {/* Section 3: 4 Detected Meal Windows */}
-        <div style={{ padding: '16px 14px 0' }}>
-          <div style={{ padding: '0 2px', marginBottom: 10 }}>
-            <div className="t-h2">Meal windows</div>
-            <div className="t-caps c5" style={{ marginTop: 2 }}>
-              {activeQueueItem
-                ? `Tap Place here to assign ${shortItemName(activeQueueItem.name)}`
-                : `Detected from ${isOverridden ? `updated ${selectedDay}` : `semester ${selectedDay}`}`}
+        <div style={{ padding: '16px 14px 0' }} data-wt="ahead-windows-section">
+          <div className="row-b" style={{ padding: '0 2px', marginBottom: 10 }}>
+            <div>
+              <div className="t-h2">Meal windows</div>
+              <div className="t-caps c5" style={{ marginTop: 2 }}>
+                {activeQueueItem
+                  ? `Tap Place here to assign ${shortItemName(activeQueueItem.name)}`
+                  : `Detected from ${isOverridden ? `updated ${selectedDay}` : `semester ${selectedDay}`}`}
+              </div>
             </div>
+            {calculatingWindows && (
+              <span className="pill brand" style={{ fontSize: 10, fontWeight: 700 }}>
+                Calculating...
+              </span>
+            )}
           </div>
 
-          <div className="col gap3">
-            {AHEAD_WINDOWS.map((w) => {
-              const s = slotOf(selectedDay, w.id);
-              const item = resolvePlanItem(s, items);
-              const activeTime = s?.timeSlot || w.defaultTime;
-              const accent = WINDOW_ACCENTS[w.id] || { bg: '#f4f6f8', fg: '#334155', label: 'Slot' };
-              return (
-                <div
-                  key={w.id}
-                  className="card"
-                  style={{
-                    padding: 15,
-                    borderRadius: 16,
-                    background: '#fff',
-                    border: activeQueueItem
-                      ? '1.5px solid #72c899'
-                      : s
-                        ? '1.5px solid #8bd4ad'
-                        : '1px solid var(--line)',
-                  }}
-                >
-                  {/* Window Header */}
-                  <div className="row-b" style={{ alignItems: 'center' }}>
-                    <div className="row gap3" style={{ alignItems: 'center', minWidth: 0 }}>
-                      <div
-                        className="center"
-                        style={{
-                          width: 38,
-                          height: 38,
-                          borderRadius: 11,
-                          background: accent.bg,
-                          color: accent.fg,
-                          flex: 'none',
-                        }}
-                      >
-                        <IcClock size={18} stroke={accent.fg} />
-                      </div>
-                      <div style={{ minWidth: 0 }}>
-                        <div className="t-h3">{w.label}</div>
-                        <div className="t-caps c5" style={{ marginTop: 2 }}>
-                          {getWindowHint(w.id, dayClasses)}
-                        </div>
-                      </div>
-                    </div>
-                    {activeQueueItem ? (
-                      <button
-                        className="btn sm green"
-                        style={{ height: 34, padding: '0 13px', fontSize: 12, borderRadius: 10, flex: 'none' }}
-                        onClick={() => placeCartItem(w, activeTime)}
-                      >
-                        Place here
-                      </button>
-                    ) : (
-                      <button
-                        className={`btn sm ${s ? 'ghost-dark' : ''}`}
-                        style={{ height: 34, padding: '0 13px', fontSize: 12, borderRadius: 10, flex: 'none' }}
-                        onClick={() => setPicker({ day: selectedDay, windowId: w.id, timeSlot: activeTime })}
-                      >
-                        {s ? 'Change' : 'Add food'}
-                      </button>
-                    )}
-                  </div>
+          {calculatingWindows ? (
+            <div className="card center col gap2" style={{ background: '#fff', padding: '28px 16px', borderRadius: 16 }}>
+              <motion.div
+                animate={{ rotate: 360 }}
+                transition={{ repeat: Infinity, duration: 0.9, ease: 'linear' }}
+                style={{ width: 28, height: 28, borderRadius: '50%', border: '3px solid var(--surface-3)', borderTopColor: 'var(--brand)' }}
+              />
+              <div className="t-h3">Calculating free meal windows for {selectedDay}...</div>
+              <div className="t-caps c5">Scanning lecture gaps for Main Gate deliveries</div>
+            </div>
+          ) : (
+            <div className="col gap3">
+              {AHEAD_WINDOWS.map((w) => {
+                const s = slotOf(selectedDay, w.id);
+                const item = resolvePlanItem(s, items);
+                const extraTimes = state.customAheadTimes?.[w.id] || [];
+                const allSlots = [...w.slots, ...extraTimes.filter((t) => !w.slots.includes(t))];
+                const activeTime = s?.timeSlot || selectedTimes[`${selectedDay}-${w.id}`] || w.defaultTime;
+                const accent = WINDOW_ACCENTS[w.id] || { bg: '#f4f6f8', fg: '#334155', label: 'Slot' };
+                const isCustomOpen = customWinId === w.id;
+                const availableCustomChoices = (CUSTOM_TIME_CHOICES[w.id] || []).filter((t) => !allSlots.includes(t));
 
-                  {/* Time Slot Picker */}
-                  <div style={{ marginTop: 12, paddingTop: 12, borderTop: '1px solid var(--line-2)' }}>
-                    <div className="t-caps c5" style={{ marginBottom: 7, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '.04em', fontSize: 10 }}>
-                      Delivery time at Main Gate
-                    </div>
-                    <div className="row gap2 wrap">
-                      {w.slots.map((t) => {
-                        const on = activeTime === t;
-                        return (
-                          <button
-                            key={t}
-                            className={`chip${on ? ' on' : ''}`}
-                            style={{
-                              height: 31,
-                              fontSize: 11.5,
-                              padding: '0 12px',
-                              borderRadius: 9,
-                              fontWeight: on ? 800 : 600,
-                            }}
-                            onClick={() => {
-                              if (activeQueueItem) placeCartItem(w, t);
-                              else if (s) setTimeOnly(selectedDay, w.id, t);
-                              else setPicker({ day: selectedDay, windowId: w.id, timeSlot: t });
-                            }}
-                          >
-                            {t}
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-
-                  {/* Scheduled Item Card */}
-                  {s && item && (
-                    <div
-                      className="row gap3"
-                      style={{
-                        marginTop: 12,
-                        padding: 11,
-                        borderRadius: 12,
-                        background: '#f2fbf6',
-                        border: '1px solid #ccebd8',
-                        alignItems: 'center',
-                      }}
-                    >
-                      <FoodTile seed={item.id} size={48} radius={10} />
-                      <div className="grow" style={{ minWidth: 0 }}>
-                        <div className="t-h3 ell">{item.name}</div>
-                        <div className="t-caps c4 ell" style={{ marginTop: 2 }}>
-                          {item.sourceName}, {activeTime} at Main Gate
-                        </div>
-                      </div>
-                      <div style={{ textAlign: 'right', flex: 'none' }}>
-                        <div className="t-h3 c-green">{inr(Math.round(item.price * 0.88))}</div>
-                        <button
-                          className="t-caps c-red"
-                          style={{ fontWeight: 700, marginTop: 3 }}
-                          onClick={() => setSlot(selectedDay, w.id, null)}
+                return (
+                  <div
+                    key={w.id}
+                    data-wt={`ahead-window-${w.id}`}
+                    className="card"
+                    style={{
+                      padding: 15,
+                      borderRadius: 16,
+                      background: '#fff',
+                      border: activeQueueItem
+                        ? '1.5px solid #72c899'
+                        : s
+                          ? '1.5px solid #8bd4ad'
+                          : '1px solid var(--line)',
+                    }}
+                  >
+                    {/* Window Header */}
+                    <div className="row-b" style={{ alignItems: 'center' }}>
+                      <div className="row gap3" style={{ alignItems: 'center', minWidth: 0 }}>
+                        <div
+                          className="center"
+                          style={{
+                            width: 38,
+                            height: 38,
+                            borderRadius: 11,
+                            background: accent.bg,
+                            color: accent.fg,
+                            flex: 'none',
+                          }}
                         >
-                          Remove
+                          <IcClock size={18} stroke={accent.fg} />
+                        </div>
+                        <div style={{ minWidth: 0 }}>
+                          <div className="t-h3">{w.label}</div>
+                          <div className="t-caps c5" style={{ marginTop: 2 }}>
+                            {getWindowHint(w.id, dayClasses)}
+                          </div>
+                        </div>
+                      </div>
+                      {activeQueueItem ? (
+                        <button
+                          data-wt={`ahead-place-${w.id}`}
+                          className="btn sm green"
+                          style={{ height: 34, padding: '0 13px', fontSize: 12, borderRadius: 10, flex: 'none' }}
+                          onClick={() => placeCartItem(w, activeTime)}
+                        >
+                          Place here
+                        </button>
+                      ) : (
+                        <button
+                          data-wt={`ahead-add-${w.id}`}
+                          className={`btn sm ${s ? 'ghost-dark' : ''}`}
+                          style={{ height: 34, padding: '0 13px', fontSize: 12, borderRadius: 10, flex: 'none' }}
+                          onClick={() => setPicker({ day: selectedDay, windowId: w.id, timeSlot: activeTime })}
+                        >
+                          {s ? 'Change' : 'Add food'}
+                        </button>
+                      )}
+                    </div>
+
+                    {/* Time Slot Picker + Custom + Button */}
+                    <div style={{ marginTop: 12, paddingTop: 12, borderTop: '1px solid var(--line-2)' }}>
+                      <div className="t-caps c5" style={{ marginBottom: 7, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '.04em', fontSize: 10 }}>
+                        Delivery time at Main Gate
+                      </div>
+                      <div className="row gap2 wrap" style={{ alignItems: 'center' }}>
+                        {allSlots.map((t) => {
+                          const on = activeTime === t;
+                          return (
+                            <button
+                              key={t}
+                              className={`chip${on ? ' on' : ''}`}
+                              style={{
+                                height: 31,
+                                fontSize: 11.5,
+                                padding: '0 12px',
+                                borderRadius: 9,
+                                fontWeight: on ? 800 : 600,
+                              }}
+                              onClick={() => {
+                                if (activeQueueItem) placeCartItem(w, t);
+                                else setTimeOnly(selectedDay, w.id, t);
+                              }}
+                            >
+                              {t}
+                            </button>
+                          );
+                        })}
+
+                        <button
+                          type="button"
+                          data-wt={`ahead-custom-btn-${w.id}`}
+                          aria-label={`Add custom time for ${w.label}`}
+                          title="Add custom delivery time"
+                          onClick={() => {
+                            if (isCustomOpen) {
+                              setCustomWinId(null);
+                            } else {
+                              setCustomWinId(w.id);
+                              setCustomTimeVal(availableCustomChoices[0] || CUSTOM_TIME_CHOICES[w.id]?.[0] || '1:30 PM');
+                            }
+                          }}
+                          style={{
+                            height: 31,
+                            padding: '0 10px',
+                            borderRadius: 9,
+                            border: '1.5px dashed var(--brand)',
+                            background: isCustomOpen ? '#fff5eb' : '#fff',
+                            color: 'var(--brand-dark)',
+                            font: '700 11.5px/1 var(--font)',
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: 4,
+                          }}
+                        >
+                          <IcPlus size={12} stroke="var(--brand)" sw={2.4} />
+                          <span>Custom</span>
                         </button>
                       </div>
+
+                      {isCustomOpen && (
+                        <div
+                          className="row gap2"
+                          style={{
+                            marginTop: 10,
+                            padding: '9px 10px',
+                            borderRadius: 11,
+                            background: '#f8fafc',
+                            border: '1px solid var(--line)',
+                          }}
+                        >
+                          <select
+                            className="field"
+                            value={customTimeVal}
+                            onChange={(e) => setCustomTimeVal(e.target.value)}
+                            style={{ height: 32, fontSize: 12, padding: '0 8px', flex: 1, background: '#fff' }}
+                          >
+                            {(availableCustomChoices.length ? availableCustomChoices : CUSTOM_TIME_CHOICES[w.id] || ['1:30 PM']).map((opt) => (
+                              <option key={opt} value={opt}>{opt}</option>
+                            ))}
+                          </select>
+                          <button
+                            className="btn sm"
+                            data-wt={`ahead-custom-save-${w.id}`}
+                            style={{ height: 32, padding: '0 12px', fontSize: 11.5, borderRadius: 8 }}
+                            onClick={() => {
+                              const chosen = customTimeVal || availableCustomChoices[0] || '1:30 PM';
+                              dispatch({ type: 'ADD_CUSTOM_AHEAD_TIME', windowId: w.id, time: chosen });
+                              setTimeOnly(selectedDay, w.id, chosen);
+                              setCustomWinId(null);
+                              dispatch({
+                                type: 'TOAST',
+                                toast: { kind: 'ok', title: `Custom time ${chosen} added`, body: `Selected for ${w.label}.` },
+                              });
+                            }}
+                          >
+                            Save time
+                          </button>
+                        </div>
+                      )}
                     </div>
-                  )}
-                </div>
-              );
-            })}
-          </div>
+
+                    {/* Scheduled Item Card */}
+                    {s && item && (
+                      <div
+                        className="row gap3"
+                        style={{
+                          marginTop: 12,
+                          padding: 11,
+                          borderRadius: 12,
+                          background: 'var(--surface-2)',
+                          border: '1px solid var(--line)',
+                          alignItems: 'center',
+                        }}
+                      >
+                        <FoodTile seed={item.id} size={48} radius={10} />
+                        <div className="grow" style={{ minWidth: 0 }}>
+                          <div className="t-h3 ell">{item.name}</div>
+                          <div className="t-caps c4 ell" style={{ marginTop: 2 }}>
+                            {item.sourceName}, {activeTime} at Main Gate
+                          </div>
+                        </div>
+                        <div style={{ textAlign: 'right', flex: 'none' }}>
+                          <div className="t-h3 c-green">{inr(Math.round(item.price * 0.88))}</div>
+                          <button
+                            className="t-caps c-red"
+                            style={{ fontWeight: 700, marginTop: 3 }}
+                            onClick={() => setSlot(selectedDay, w.id, null)}
+                          >
+                            Remove
+                          </button>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          )}
         </div>
 
         {/* Section 4: Clear 3-column terms strip */}
@@ -833,6 +957,7 @@ export function AheadPlanner({ cartQueue = [], autoOpen = null, initialDay = 'Mo
           </div>
           <button
             className="btn block lg green"
+            data-wt="ahead-checkout-btn"
             onClick={() => dispatch({ type: 'NAV', screen: 'aheadCheckout', params: { plan, value, discounted } })}
           >
             Review and pay for the week
@@ -848,7 +973,7 @@ export function AheadPlanner({ cartQueue = [], autoOpen = null, initialDay = 'Mo
         sub={picker ? `Delivery at ${picker.timeSlot} to Main Gate` : ''}
       >
         {picker &&
-          RESTAURANTS.slice(0, 6).map((r) => (
+          RESTAURANTS.slice(0, 6).map((r, rIdx) => (
             <div key={r.id} style={{ marginBottom: 14 }}>
               <div className="row gap2" style={{ marginBottom: 7 }}>
                 <FoodTile seed={r.id} size={28} radius={8} />
@@ -856,9 +981,10 @@ export function AheadPlanner({ cartQueue = [], autoOpen = null, initialDay = 'Mo
                 <span className="pill green" style={{ marginLeft: 'auto' }}>12% off</span>
               </div>
               <div className="hscroll">
-                {(MENUS[r.id] || []).flatMap((s) => s.items).slice(0, 4).map((i) => (
+                {(MENUS[r.id] || []).flatMap((s) => s.items).slice(0, 4).map((i, iIdx) => (
                   <button
                     key={i.id}
+                    data-wt={rIdx === 0 && iIdx === 0 ? 'ahead-pick-first' : undefined}
                     className="card-flat"
                     style={{ width: 108, padding: 8, textAlign: 'left' }}
                     onClick={() =>
@@ -886,14 +1012,14 @@ export function AheadPlanner({ cartQueue = [], autoOpen = null, initialDay = 'Mo
           ))}
       </Sheet>
 
-      {/* Semester Timetable Builder Sheet (full weekly recurring schedule) */}
+      {/* Semester Timetable Builder Sheet (Fixed per-week recurring schedule, no presets clutter) */}
       <Sheet
         open={semesterOpen}
         onClose={() => setSemesterOpen(false)}
         title="Semester Timetable"
-        sub="Set all days once and apply to every week"
+        sub="Add your recurring weekly classes once for the entire semester"
         foot={
-          <button className="btn block lg" onClick={applySemesterTimetable}>
+          <button className="btn block lg" data-wt="ahead-sem-apply" onClick={applySemesterTimetable}>
             Apply to semester
           </button>
         }
@@ -907,20 +1033,6 @@ export function AheadPlanner({ cartQueue = [], autoOpen = null, initialDay = 'Mo
           >
             {scanning ? 'Scanning weekly timetable...' : 'Upload semester timetable photo'}
           </button>
-
-          <div className="row gap2 wrap">
-            {Object.entries(TIMETABLE_PRESETS).map(([key, preset]) => (
-              <button
-                key={key}
-                className="chip"
-                onClick={() => setDraftTimetable(cloneTimetable(preset.data))}
-              >
-                {preset.name}
-              </button>
-            ))}
-          </div>
-
-          <div className="divider" />
 
           {/* Weekly day tabs inside builder */}
           <div className="hscroll" style={{ gap: 6 }}>
@@ -943,7 +1055,12 @@ export function AheadPlanner({ cartQueue = [], autoOpen = null, initialDay = 'Mo
           <div className="row-b">
             <div className="t-h3">{builderDay} recurring classes</div>
             {WEEKDAYS.includes(builderDay) && (
-              <button className="t-caps c-brand" style={{ fontWeight: 700 }} onClick={copyBuilderDayToWeekdays}>
+              <button
+                className="t-caps c-brand"
+                data-wt="ahead-sem-copy-weekdays"
+                style={{ fontWeight: 700, padding: '5px 8px', borderRadius: 8, background: 'var(--brand-tint)' }}
+                onClick={copyBuilderDayToWeekdays}
+              >
                 Copy to Mon to Fri
               </button>
             )}
@@ -964,7 +1081,7 @@ export function AheadPlanner({ cartQueue = [], autoOpen = null, initialDay = 'Mo
               ))}
             </div>
           ) : (
-            <div className="t-caps c5">No recurring classes on {builderDay}.</div>
+            <div className="t-caps c5">No recurring classes on {builderDay} yet. Add one below.</div>
           )}
 
           {/* Add recurring class */}
@@ -973,7 +1090,7 @@ export function AheadPlanner({ cartQueue = [], autoOpen = null, initialDay = 'Mo
             <input
               className="field"
               style={{ height: 40, marginBottom: 8 }}
-              placeholder="Class name (e.g. DSA Lab)"
+              placeholder="Class name (e.g. CS F211 Lecture)"
               value={newClass.label}
               onChange={(e) => setNewClass({ ...newClass, label: e.target.value })}
             />
@@ -999,7 +1116,7 @@ export function AheadPlanner({ cartQueue = [], autoOpen = null, initialDay = 'Mo
                 ))}
               </select>
             </div>
-            <button className="btn block sm" onClick={addDraftClass}>
+            <button className="btn block sm" data-wt="ahead-sem-add-class" onClick={addDraftClass}>
               <IcPlus size={14} /> Add to {builderDay}
             </button>
           </div>
@@ -1028,7 +1145,7 @@ export function AheadPlanner({ cartQueue = [], autoOpen = null, initialDay = 'Mo
         sub="One-off change only. Your semester schedule stays unchanged."
         foot={
           <div className="col gap2">
-            <button className="btn block lg" onClick={saveDayTweak}>
+            <button className="btn block lg" data-wt="ahead-tweak-save" onClick={saveDayTweak}>
               Save change for {selectedDay}
             </button>
             {isOverridden && (
@@ -1091,7 +1208,7 @@ export function AheadPlanner({ cartQueue = [], autoOpen = null, initialDay = 'Mo
             <input
               className="field"
               style={{ height: 38, marginBottom: 8 }}
-              placeholder="e.g. Makeup Lab"
+              placeholder="e.g. Systems Lab"
               value={extraClass.label}
               onChange={(e) => setExtraClass({ ...extraClass, label: e.target.value })}
             />
@@ -1117,7 +1234,7 @@ export function AheadPlanner({ cartQueue = [], autoOpen = null, initialDay = 'Mo
                 ))}
               </select>
             </div>
-            <button className="btn block sm soft" onClick={addExtraClass}>
+            <button className="btn block sm soft" data-wt="ahead-tweak-add-extra" onClick={addExtraClass}>
               <IcPlus size={14} /> Add for {selectedDay} only
             </button>
           </div>
@@ -1200,7 +1317,7 @@ export function AheadCheckout({ plan, value, discounted }) {
             </div>
 
             <div className="sp4" />
-            <button className="btn block lg green" onClick={() => dispatch({ type: 'TAB', tab: 'hub' })}>
+            <button className="btn block lg green" data-wt="ahead-back-hub" onClick={() => dispatch({ type: 'TAB', tab: 'hub' })}>
               Back to Student Hub
             </button>
             <div className="sp8" />
@@ -1225,7 +1342,7 @@ export function AheadCheckout({ plan, value, discounted }) {
         <div className="sp8" />
       </div>
       <div className="cta-bar">
-        <button className="btn block lg green" onClick={pay}>Pay {inr(discounted)}</button>
+        <button className="btn block lg green" data-wt="ahead-pay-btn" onClick={pay}>Pay {inr(discounted)}</button>
       </div>
     </div>
   );

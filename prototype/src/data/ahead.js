@@ -35,60 +35,24 @@ export const AHEAD_WINDOWS = [
   },
 ];
 
-export const TIMETABLE = {
+export const EMPTY_TIMETABLE = {
   Sun: [],
-  Mon: [
-    { label: 'CS F211 Lab', from: 10 * 60, to: 12 * 60 + 30 },
-    { label: 'MATH F211', from: 14 * 60, to: 17 * 60 },
-  ],
-  Tue: [
-    { label: 'ECON F211', from: 9 * 60, to: 12 * 60 },
-    { label: 'DSA Lecture', from: 14 * 60, to: 16 * 60 + 30 },
-  ],
-  Wed: [
-    { label: 'Systems Lab', from: 11 * 60, to: 13 * 60 },
-    { label: 'Physics Tut', from: 15 * 60, to: 17 * 60 },
-  ],
-  Thu: [
-    { label: 'DBMS Class', from: 9 * 60 + 30, to: 12 * 60 },
-    { label: 'Networks Lab', from: 14 * 60, to: 17 * 60 },
-  ],
-  Fri: [
-    { label: 'AI Lecture', from: 10 * 60, to: 12 * 60 + 30 },
-    { label: 'Seminar', from: 14 * 60, to: 16 * 60 },
-  ],
+  Mon: [],
+  Tue: [],
+  Wed: [],
+  Thu: [],
+  Fri: [],
   Sat: [],
 };
 
-export const TIMETABLE_PRESETS = {
-  engineering: {
-    name: 'Engineering week',
-    data: TIMETABLE,
-  },
-  morning: {
-    name: 'Morning classes',
-    data: {
-      Sun: [],
-      Mon: [{ label: 'Core Lecture', from: 8 * 60, to: 12 * 60 }],
-      Tue: [{ label: 'Accounting', from: 8 * 60 + 30, to: 12 * 60 + 30 }],
-      Wed: [{ label: 'Economics', from: 9 * 60, to: 13 * 60 }],
-      Thu: [{ label: 'Finance Lab', from: 8 * 60, to: 12 * 60 }],
-      Fri: [{ label: 'Case Study', from: 9 * 60, to: 11 * 60 + 30 }],
-      Sat: [],
-    },
-  },
-  light: {
-    name: 'Light week',
-    data: {
-      Sun: [],
-      Mon: [{ label: 'Morning Class', from: 10 * 60, to: 12 * 60 }],
-      Tue: [],
-      Wed: [{ label: 'Lab Session', from: 14 * 60, to: 16 * 60 }],
-      Thu: [{ label: 'Elective', from: 11 * 60, to: 13 * 60 }],
-      Fri: [],
-      Sat: [],
-    },
-  },
+export const TIMETABLE = {
+  Sun: [],
+  Mon: [{ label: 'CS F211 Lecture', from: 10 * 60, to: 12 * 60 }],
+  Tue: [{ label: 'CS F211 Lecture', from: 10 * 60, to: 12 * 60 }],
+  Wed: [{ label: 'CS F211 Lecture', from: 10 * 60, to: 12 * 60 }],
+  Thu: [{ label: 'CS F211 Lecture', from: 10 * 60, to: 12 * 60 }],
+  Fri: [{ label: 'CS F211 Lecture', from: 10 * 60, to: 12 * 60 }],
+  Sat: [],
 };
 
 export function fmtMins(mins) {
@@ -104,13 +68,13 @@ export function fmtMins(mins) {
  */
 export function getWindowHint(windowId, classes = []) {
   if (!classes.length) {
-    if (windowId === 'w-lunch') return 'Free all afternoon';
-    if (windowId === 'w-snacks') return 'Open break window';
-    if (windowId === 'w-dinner') return 'Flexible evening window';
-    return 'Late night delivery open';
+    if (windowId === 'w-lunch') return 'Free all afternoon (12:00 PM to 2:30 PM)';
+    if (windowId === 'w-snacks') return 'Open afternoon break (4:30 PM to 6:30 PM)';
+    if (windowId === 'w-dinner') return 'Flexible evening window (7:00 PM to 10:30 PM)';
+    return 'Late night delivery open (10:45 PM to 1:00 AM)';
   }
   const sorted = [...classes].sort((a, b) => a.from - b.from);
-  const morningEnd = sorted.find((c) => c.from < 13 * 60)?.to || 12 * 60 + 30;
+  const morningEnd = sorted.find((c) => c.from < 13 * 60)?.to || 12 * 60;
   const afternoonStart = sorted.find((c) => c.from >= 13 * 60)?.from || 14 * 60;
   const lastEnd = sorted[sorted.length - 1].to;
 
@@ -137,12 +101,7 @@ export function getEffectiveClasses(day, semesterTimetable = {}, dayOverrides = 
   };
 }
 
-export const SUGGESTED_PLAN = [
-  { day: 'Mon', windowId: 'w-lunch', timeSlot: '1:15 PM', restaurantId: 'r-thalighar', itemId: 'd-th1' },
-  { day: 'Wed', windowId: 'w-snacks', timeSlot: '5:30 PM', restaurantId: 'r-chaipoint', itemId: 'd-c1' },
-  { day: 'Thu', windowId: 'w-dinner', timeSlot: '8:30 PM', restaurantId: 'r-tandoor', itemId: 'd-t1' },
-  { day: 'Fri', windowId: 'w-night', timeSlot: '11:30 PM', restaurantId: 'r-chaipoint', itemId: 'd-c2' },
-];
+export const SUGGESTED_PLAN = [];
 
 export const AHEAD_BENEFIT = {
   discountPct: 12,

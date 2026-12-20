@@ -88,6 +88,8 @@ export default function Cart({ autoOpen = null }) {
     : 0;
   const campusMode = state.verified && state.insideCampus;
   const vertical = cart?.vertical || 'food';
+  const hasBulkPool = Boolean(cart?.items?.some((i) => i.bulkUnlockId));
+  const isBelowRetail = vertical === 'instamart' && Boolean(cart?.items?.some((i) => i.bulkUnlockId || i.flashSurplus));
 
   const soloBill = useMemo(
     () => buildBill({ itemTotal: total, mode: 'solo', surplusSaving: couponSaving }),
@@ -212,8 +214,52 @@ export default function Cart({ autoOpen = null }) {
       <div className="body pad-status" style={{ paddingBottom: 195 }}>
         <AppBar
           title={cart.sourceName}
-          sub={`${cart.items.length} item${cart.items.length > 1 ? 's' : ''}`}
+          sub={vertical === 'instamart'
+            ? `Instamart Dark Store · ${cart.items.length} item${cart.items.length > 1 ? 's' : ''}`
+            : `Restaurant delivery · ${cart.items.length} item${cart.items.length > 1 ? 's' : ''}`}
         />
+
+        {/* Instamart vs Restaurant Channel Header */}
+        {(() => {
+          const creditAmt = isBelowRetail ? state.brCredits : state.batchCredits;
+          const creditLabel = isBelowRetail ? 'BR Credits' : 'Batch Credits';
+          return (
+            <div
+              className="sec"
+              style={{
+                background: '#fff',
+                borderBottom: '1px solid var(--line-2)',
+              }}
+            >
+              <div className="row-b">
+                <div>
+                  <div className="row gap2">
+                    <div className="t-h3">
+                      {vertical === 'instamart'
+                        ? (hasBulkPool ? 'Instamart Bulk Pool Cart' : isBelowRetail ? 'Instamart Flash Cart' : 'Swiggy Instamart Cart')
+                        : 'Swiggy Food Cart'}
+                    </div>
+                    <span className={`pill ${hasBulkPool ? '' : 'brand'}`} style={{ fontSize: 9.5, fontWeight: 700 }}>
+                      {vertical === 'instamart' ? 'Dark Store' : 'Restaurant'}
+                    </span>
+                  </div>
+                  <div className="t-caps c5" style={{ marginTop: 3 }}>
+                    {hasBulkPool
+                      ? 'Direct hostel pool · Batch not applicable'
+                      : vertical === 'instamart'
+                        ? 'Same Pilani dark store · Works with Batch'
+                        : 'Restaurant delivery · Works with Batch'}
+                  </div>
+                </div>
+                {creditAmt > 0 && (
+                  <span className="pill green" style={{ fontSize: 10, fontWeight: 800 }}>
+                    + {inr(creditAmt)} {creditLabel}
+                  </span>
+                )}
+              </div>
+            </div>
+          );
+        })()}
 
         {/* Items */}
         <div className="sec">
@@ -226,6 +272,11 @@ export default function Cart({ autoOpen = null }) {
                   <span className="t-h3 ell">{i.name}</span>
                 </div>
                 <div className="t-caps c5" style={{ marginTop: 2 }}>{inr(i.price)} each</div>
+                {i.bulkUnlockId && i.unlockPrice && (
+                  <div className="t-caps c-green" style={{ fontWeight: 700, marginTop: 2 }}>
+                    Unlocks {inr(i.unlockPrice)} (+{inr(i.price - i.unlockPrice)} BR Credits if pool fills)
+                  </div>
+                )}
               </div>
               <AddControl
                 small
@@ -296,8 +347,22 @@ export default function Cart({ autoOpen = null }) {
           <BillRow label="To pay now" value={Math.max(0, soloBill.payable - couponSaving)} bold />
         </div>
 
-        {campusMode && (
-          <div className="sec">
+        {campusMode && hasBulkPool && (
+          <div className="sec" data-wt="cart-no-batch-note">
+            <div className="row-b">
+              <div>
+                <div className="t-h3">Bulk pool · Est. 30-40 min to fill</div>
+                <div className="t-caps c5" style={{ marginTop: 2 }}>
+                  Direct hostel pool · Notifies at ₹179 &amp; credits ₹66 to BR Credits
+                </div>
+              </div>
+              <span className="pill" style={{ fontSize: 10, fontWeight: 700 }}>No Batch</span>
+            </div>
+          </div>
+        )}
+
+        {campusMode && !hasBulkPool && (
+          <div className="sec" data-wt="cart-batch-card">
             <div className="row-b" style={{ marginBottom: 8 }}>
               <div className="t-cap c-campus" style={{ fontWeight: 700 }}>
                 Batch delivery saves up to {inr(soloBill.fee - 9)}
@@ -318,20 +383,26 @@ export default function Cart({ autoOpen = null }) {
       <div className="cta-bar">
         {campusMode ? (
           <>
-            <button className="btn block lg campus" onClick={() => setWaitSheet(true)}>
-              <BatchMark size={18} color="#fff" />
-              Save up to {inr(soloBill.fee - 9)} with Batch
-            </button>
-            <div className="sp2" />
+            {!hasBulkPool && (
+              <>
+                <button className="btn block lg campus" data-wt="cart-save-batch" onClick={() => setWaitSheet(true)}>
+                  <BatchMark size={18} color="#fff" />
+                  Save up to {inr(soloBill.fee - 9)} with Batch
+                </button>
+                <div className="sp2" />
+              </>
+            )}
             <div className="row gap2" style={{ alignItems: 'center' }}>
               <button
+                data-wt={vertical === 'instamart' ? 'cart-im-checkout-btn' : 'cart-food-checkout-btn'}
                 className="btn ghost-dark grow"
                 style={{ height: 46 }}
-                onClick={() => dispatch({ type: 'NAV', screen: 'checkout', params: { mode: 'solo', couponDiscount: couponSaving, couponCode: state.appliedCoupon?.code } })}
+                onClick={() => dispatch({ type: 'NAV', screen: 'checkout', params: { mode: 'solo', kind: vertical, couponDiscount: couponSaving, couponCode: state.appliedCoupon?.code } })}
               >
-                Checkout now, {inr(Math.max(0, soloBill.payable - couponSaving))}
+                {vertical === 'instamart' ? 'Instamart Checkout' : 'Checkout now'}, {inr(Math.max(0, soloBill.payable - couponSaving))}
               </button>
               <motion.button
+                data-wt="cart-ahead-btn"
                 initial={{ scale: 0.78, opacity: 0 }}
                 animate={{ scale: 1, opacity: 1 }}
                 transition={{ type: 'spring', stiffness: 380, damping: 24 }}
@@ -383,6 +454,7 @@ export default function Cart({ autoOpen = null }) {
             </button>
             {state.verified && (
               <motion.button
+                data-wt="cart-ahead-btn"
                 initial={{ scale: 0.78, opacity: 0 }}
                 animate={{ scale: 1, opacity: 1 }}
                 transition={{ type: 'spring', stiffness: 380, damping: 24 }}
@@ -438,7 +510,7 @@ export default function Cart({ autoOpen = null }) {
           {waitOptions.map((w) => {
             const est = w.mins === 0 ? 25 : w.mins <= 15 ? 19 : w.mins <= 30 ? 12 : 9;
             return (
-              <button key={w.id} className="card-flat row-b" style={{ padding: 14, textAlign: 'left' }} onClick={() => findBatches(w.mins)}>
+              <button key={w.id} data-wt={`wait-${w.mins}`} className="card-flat row-b" style={{ padding: 14, textAlign: 'left' }} onClick={() => findBatches(w.mins)}>
                 <div className="row gap3">
                   <div className="center" style={{ width: 38, height: 38, borderRadius: 11, background: 'var(--campus-tint)', color: 'var(--campus)', flex: 'none' }}>
                     {w.mins === 0 ? <IcBolt size={18} /> : <IcClock size={18} />}
@@ -496,7 +568,7 @@ export default function Cart({ autoOpen = null }) {
         foot={
           matchView && (
             <>
-              <button className="btn block lg campus" onClick={confirmChoice}>
+              <button className="btn block lg campus" data-wt="cart-join-batch-btn" onClick={confirmChoice}>
                 {selectedChoiceId === 'tag_along'
                   ? 'Continue with Tag-Along (₹25)'
                   : selectedChoiceId === 'new'
@@ -516,6 +588,7 @@ export default function Cart({ autoOpen = null }) {
             {/* Tag-Along option (always available for Now and 15 min) */}
             {matchView.waitMins <= 15 && (
               <button
+                data-wt="cart-tag-along-card"
                 onClick={() => setSelectedChoiceId('tag_along')}
                 className="card-flat"
                 style={{
@@ -531,16 +604,47 @@ export default function Cart({ autoOpen = null }) {
                     <span className="t-h3">Tag-Along</span>
                     <span className="pill green" style={{ fontSize: 9.5 }}>Ships now</span>
                   </div>
-                  <span className="t-h3 c-brand">₹25 fee</span>
+                  <div className="row gap2">
+                    <span className="t-h3 c-brand">₹25 fee</span>
+                    {selectedChoiceId === 'tag_along' && (
+                      <span className="center" style={{ width: 18, height: 18, borderRadius: '50%', background: 'var(--brand)' }}>
+                        <IcCheck size={11} stroke="#fff" sw={3} />
+                      </span>
+                    )}
+                  </div>
                 </div>
-                <div className="t-caps c5" style={{ marginTop: 4 }}>
-                  Pairs with 1 student ordering from {cart.sourceName} right now.
+                <div className="t-caps c4" style={{ marginTop: 4 }}>
+                  Hops onto a leaving rider from {cart.sourceName} right now.
                 </div>
+
+                {selectedChoiceId === 'tag_along' && (
+                  <div
+                    data-wt="tag-along-details"
+                    style={{
+                      marginTop: 10,
+                      paddingTop: 9,
+                      borderTop: '1px dashed rgba(252,128,25,0.35)',
+                    }}
+                  >
+                    <div className="row-b" style={{ padding: '2px 0' }}>
+                      <span className="t-caps c4">Matched rider</span>
+                      <span className="t-caps c2" style={{ fontWeight: 700 }}>Closing order · 1 spare slot</span>
+                    </div>
+                    <div className="row-b" style={{ padding: '2px 0' }}>
+                      <span className="t-caps c4">Dispatch</span>
+                      <span className="t-caps c-green" style={{ fontWeight: 700 }}>Immediate · Save ₹30 vs solo</span>
+                    </div>
+                    <div className="row-b" style={{ padding: '2px 0' }}>
+                      <span className="t-caps c4">Checkout</span>
+                      <span className="t-caps c2" style={{ fontWeight: 700 }}>Own bill, payment &amp; OTP</span>
+                    </div>
+                  </div>
+                )}
               </button>
             )}
 
             {/* Multiple selectable open Batches */}
-            {matchView.choices.map((b) => {
+            {matchView.choices.map((b, idx) => {
               const on = selectedChoiceId === b.id;
               const nextFee = feeForCount(b.orderCount + 1);
               const need = ordersToNextTier(b.orderCount + 1);
@@ -548,6 +652,8 @@ export default function Cart({ autoOpen = null }) {
               return (
                 <button
                   key={b.id}
+                  data-wt={`batch-choice-idx-${idx}`}
+                  data-batch-id={b.id}
                   onClick={() => setSelectedChoiceId(b.id)}
                   className="card-flat"
                   style={{

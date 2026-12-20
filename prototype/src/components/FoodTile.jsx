@@ -38,7 +38,8 @@ export default function FoodTile({
       <img
         src={imgSrc}
         alt={alt}
-        loading="lazy"
+        loading="eager"
+        decoding="async"
         onError={() => {
           if (imgSrc !== resolved.fallback) setImgSrc(resolved.fallback);
         }}
@@ -57,13 +58,14 @@ export default function FoodTile({
 export function PackTile({ seed, hue = 30, size = 72, style, src: explicitSrc, contain = false }) {
   const resolved = resolveImage(seed);
   const fallbackGrocery = assetUrl('/images/grocery.png');
-  const initialSrc = assetUrl(explicitSrc) || (String(seed).startsWith('ic-') ? resolved.src : fallbackGrocery);
+  const isImSeed = String(seed).startsWith('ic-') || String(seed).startsWith('im-');
+  const initialSrc = assetUrl(explicitSrc) || (isImSeed ? resolved.src : fallbackGrocery);
   const [imgSrc, setImgSrc] = useState(initialSrc);
 
   useEffect(() => {
-    const next = assetUrl(explicitSrc) || (String(seed).startsWith('ic-') ? resolveImage(seed).src : fallbackGrocery);
+    const next = assetUrl(explicitSrc) || (isImSeed ? resolveImage(seed).src : fallbackGrocery);
     setImgSrc(next);
-  }, [seed, explicitSrc, fallbackGrocery]);
+  }, [seed, explicitSrc, fallbackGrocery, isImSeed]);
 
   return (
     <div
@@ -79,7 +81,8 @@ export function PackTile({ seed, hue = 30, size = 72, style, src: explicitSrc, c
       <img
         src={imgSrc}
         alt=""
-        loading="lazy"
+        loading="eager"
+        decoding="async"
         onError={() => {
           if (imgSrc !== fallbackGrocery) setImgSrc(fallbackGrocery);
         }}

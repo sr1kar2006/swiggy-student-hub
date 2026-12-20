@@ -45,7 +45,7 @@ export function ImHome() {
 
         {/* instamart batch strip */}
         {state.verified && state.insideCampus && imBatch && (
-          <button style={{ width: '100%' }} onClick={() => dispatch({ type: 'NAV', screen: 'batchDetail', params: { id: imBatch.id } })}>
+          <button data-wt="im-batch-banner" style={{ width: '100%' }} onClick={() => dispatch({ type: 'NAV', screen: 'batchDetail', params: { id: imBatch.id } })}>
             <div style={{ background: '#fff', padding: '13px 16px', textAlign: 'left' }}>
               <div className="row-b">
                 <div className="row gap2">
@@ -107,7 +107,7 @@ export function ImHome() {
             <div className="px"><SecTitle sub="From your past orders">Your go-to items</SecTitle></div>
             <div className="hscroll px">
               {goTo.results.map((p) => (
-                <ProductCard key={p.id} p={p} />
+                <ProductCard key={p.id} p={p} dataWt={`im-goto-${p.id}`} />
               ))}
             </div>
           </div>
@@ -118,7 +118,7 @@ export function ImHome() {
           <SecTitle sub={`${data?.count ?? 0} items · ${IM_STORE.name}`}>Everything else</SecTitle>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', gap: 12 }}>
             {(data?.results || []).slice(0, 18).map((p) => (
-              <ProductCard key={p.id} p={p} grid />
+              <ProductCard key={p.id} p={p} grid dataWt={`im-grid-${p.id}`} />
             ))}
           </div>
         </div>
@@ -157,15 +157,15 @@ export function ImCategory({ id }) {
   );
 }
 
-export function ProductCard({ p, grid }) {
+export function ProductCard({ p, grid, dataWt }) {
   const { state, dispatch } = useStore();
   const qty = state.cart?.items.find((i) => i.id === p.id)?.qty || 0;
   const off = p.mrp > p.price ? Math.round(((p.mrp - p.price) / p.mrp) * 100) : 0;
 
   return (
     <div style={{ width: grid ? 'auto' : 112 }}>
-      <div style={{ position: 'relative', background: 'var(--surface-2)', borderRadius: 12, padding: 6 }}>
-        <PackTile seed={p.id} hue={p.hue} size={grid ? 86 : 96} style={{ width: '100%', background: 'transparent' }} />
+      <div style={{ position: 'relative', background: '#fff', border: '1px solid var(--line-2)', borderRadius: 12, padding: 6 }}>
+        <PackTile seed={p.id} hue={p.hue} size={grid ? 86 : 96} contain style={{ width: '100%', background: '#fff' }} />
         {off > 0 && (
           <span className="pill" style={{ position: 'absolute', top: 4, left: 4, background: 'var(--blue)', color: '#fff', fontSize: 9 }}>
             {off}% OFF
@@ -174,6 +174,7 @@ export function ProductCard({ p, grid }) {
         <div style={{ position: 'absolute', bottom: -6, right: 2 }}>
           <AddControl
             small
+            dataWt={dataWt}
             qty={qty}
             onAdd={() =>
               dispatch({

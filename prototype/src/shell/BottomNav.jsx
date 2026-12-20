@@ -97,6 +97,7 @@ function BarRow({ items, dark = false, cartBadge = 0 }) {
         return (
           <button
             key={t.id}
+            data-wt={`bnav-${t.id}`}
             className={on ? 'on' : ''}
             onClick={t.action}
             style={{ color }}

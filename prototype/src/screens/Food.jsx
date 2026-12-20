@@ -864,7 +864,7 @@ export function RestaurantCard({ r, onClick, hasBatch }) {
         )}
       </button>
 
-      <button className="grow" style={{ minWidth: 0, textAlign: 'left' }} onClick={onClick}>
+      <button className="grow" data-wt={`rest-${r.id}`} style={{ minWidth: 0, textAlign: 'left' }} onClick={onClick}>
         <div className="t-h2 ell">{r.name}</div>
         <div className="row gap2 meta" style={{ marginTop: 4 }}>
           <Rating value={r.rating} count={r.ratingCount} />
@@ -1009,6 +1009,7 @@ export function Restaurant({ id }) {
                       <FoodTile seed={i.id} hue={i.hue} size={112} radius={14} style={{ height: 100 }} />
                       <div style={{ position: 'absolute', bottom: -10, left: '50%', transform: 'translateX(-50%)' }}>
                         <AddControl
+                          dataWt={`menu-add-${i.id}`}
                           qty={qtyOf(i.id)}
                           onAdd={() => {
                             if (i.customisable && qtyOf(i.id) === 0) {
@@ -1060,6 +1061,7 @@ export function Restaurant({ id }) {
             ))}
             <button
               className="btn block lg"
+              data-wt="cust-add-btn"
               onClick={() => {
                 const extra = addon === 'cheese' ? 35 : addon === 'combo' ? 59 : 0;
                 const suffix = addon === 'cheese' ? 'Extra Butter' : addon === 'combo' ? 'Meal' : '';

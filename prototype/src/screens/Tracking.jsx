@@ -146,7 +146,7 @@ export default function Tracking({ orderId }) {
         </div>
 
         {/* OTP */}
-        <div className="sec">
+        <div className="sec" data-wt="tracking-otp-card">
           <div className="row-b">
             <div>
               <div className="t-h2">Your OTP</div>
@@ -163,7 +163,7 @@ export default function Tracking({ orderId }) {
           {!['delivered', 'left_at_gate', 'returned'].includes(order.status) && (
             <>
               <div className="sp3" />
-              <button className="btn block ghost-dark" style={{ height: 42 }} onClick={() => setForwardOpen(true)}>
+              <button className="btn block ghost-dark" data-wt="tracking-share-otp" style={{ height: 42 }} onClick={() => setForwardOpen(true)}>
                 <IcShare size={15} /> Share OTP for pickup
               </button>
             </>
@@ -172,7 +172,7 @@ export default function Tracking({ orderId }) {
 
         {/* batch economics live */}
         {batch && (
-          <div className="sec">
+          <div className="sec" data-wt="tracking-batch-card">
             <SecTitle sub={`${batch.orderCount} orders · ₹${feeForCount(batch.orderCount)} fee`}>Batch {batch.id}</SecTitle>
             <div className="row-b">
               <div>

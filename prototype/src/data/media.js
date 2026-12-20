@@ -1,20 +1,17 @@
-// Real food, grocery, and banner imagery with guaranteed local fallbacks (/images/*)
-// Primary Swiggy CDN URLs are used where appropriate and automatically fall back
-// to bundled local photos if offline or blocked.
-
-const SWIGGY_CDN = 'https://media-assets.swiggy.com/swiggy/image/upload/fl_lossy,f_auto,q_auto';
+// Bundled local food, grocery, and consumer product imagery resolved with Vite BASE_URL
+// so every icon, category tile, and product card loads immediately without scroll lag.
 
 export const CATEGORY_IMAGES = {
-  c1: { src: `${SWIGGY_CDN},w_288,h_360/v1674029845/PC_Creative%20refresh/3D_bau/banners_new/Biryani.png`, fallback: '/images/food8.jpg' },
-  c2: { src: `${SWIGGY_CDN},w_288,h_360/v1675667626/PC_Creative%20refresh/South_Indian_4.png`, fallback: '/images/food3.jpg' },
-  c3: { src: `${SWIGGY_CDN},w_288,h_360/v1674029856/PC_Creative%20refresh/3D_bau/banners_new/Pizza.png`, fallback: '/images/food1.jpg' },
-  c4: { src: `${SWIGGY_CDN},w_288,h_360/v1674029858/PC_Creative%20refresh/3D_bau/banners_new/Rolls.png`, fallback: '/images/food6.jpg' },
-  c5: { src: `${SWIGGY_CDN},w_288,h_360/v1674029846/PC_Creative%20refresh/3D_bau/banners_new/Coffee.png`, fallback: '/images/food2.jpg' },
-  c6: { src: `${SWIGGY_CDN},w_288,h_360/v1674029845/PC_Creative%20refresh/3D_bau/banners_new/Burger.png`, fallback: '/images/burger.png' },
+  c1: { src: '/images/food8.jpg', fallback: '/images/food8.jpg' },
+  c2: { src: '/images/food3.jpg', fallback: '/images/food3.jpg' },
+  c3: { src: '/images/food1.jpg', fallback: '/images/food1.jpg' },
+  c4: { src: '/images/food6.jpg', fallback: '/images/food6.jpg' },
+  c5: { src: '/images/food9.jpg', fallback: '/images/food1.jpg' },
+  c6: { src: '/images/burger.png', fallback: '/images/burger.png' },
   c7: { src: '/images/plate-food1.jpg', fallback: '/images/plate-food1.jpg' },
-  c8: { src: `${SWIGGY_CDN},w_288,h_360/v1674029848/PC_Creative%20refresh/3D_bau/banners_new/Chinese.png`, fallback: '/images/food2.jpg' },
-  c9: { src: `${SWIGGY_CDN},w_288,h_360/v1674029845/PC_Creative%20refresh/3D_bau/banners_new/Cakes.png`, fallback: '/images/food1.jpg' },
-  c10: { src: `${SWIGGY_CDN},w_288,h_360/v1674029854/PC_Creative%20refresh/3D_bau/banners_new/Pasta.png`, fallback: '/images/food2.jpg' },
+  c8: { src: '/images/food2.jpg', fallback: '/images/food2.jpg' },
+  c9: { src: '/images/food4.jpg', fallback: '/images/food4.jpg' },
+  c10: { src: '/images/food5.jpg', fallback: '/images/food5.jpg' },
 };
 
 export const RESTAURANT_IMAGES = {
@@ -62,14 +59,48 @@ const DISH_CDN = {
 };
 
 const IM_CAT_IMAGES = {
-  'ic-daily': '/images/grocery.png',
-  'ic-snacks': '/images/food1.jpg',
-  'ic-drinks': '/images/food5.jpg',
-  'ic-instant': '/images/food2.jpg',
-  'ic-fruit': '/images/food5.jpg',
-  'ic-sweet': '/images/food4.jpg',
-  'ic-hostel': '/images/grocery.png',
-  'ic-health': '/images/plate-food1.jpg',
+  'ic-daily': '/images/flash-milk.jpg',
+  'ic-snacks': '/images/im-chips.jpg',
+  'ic-drinks': '/images/im-cola.jpg',
+  'ic-instant': '/images/im-maggi.jpg',
+  'ic-fruit': '/images/flash-banana.jpg',
+  'ic-sweet': '/images/im-choco.jpg',
+  'ic-hostel': '/images/surf-excel.jpg',
+  'ic-health': '/images/protein-bar.jpg',
+};
+
+const IM_PRODUCT_IMAGES = {
+  'im-milk': '/images/flash-milk.jpg',
+  'im-bread': '/images/flash-bread.jpg',
+  'im-curd': '/images/flash-curd.jpg',
+  'im-juice': '/images/flash-juice.jpg',
+  'im-paneer': '/images/flash-paneer.jpg',
+  'im-banana': '/images/flash-banana.jpg',
+  'im-energy': '/images/energy-drink.jpg',
+  'im-bar': '/images/protein-bar.jpg',
+  'im-surf': '/images/surf-excel.jpg',
+  'im-detergent': '/images/surf-excel.jpg',
+  'im-maggi': '/images/im-maggi.jpg',
+  'im-chips': '/images/im-chips.jpg',
+  'im-choco': '/images/im-choco.jpg',
+  'im-darkchoco': '/images/im-choco.jpg',
+  'im-cola': '/images/im-cola.jpg',
+  'im-butter': '/images/im-butter.jpg',
+  'im-eggs': '/images/im-eggs.jpg',
+  'im-biscuit': '/images/im-biscuit.jpg',
+  'im-namkeen': '/images/im-namkeen.jpg',
+  'im-water': '/images/im-water.jpg',
+  'im-pasta': '/images/im-pasta.jpg',
+  'im-oats': '/images/im-oats.jpg',
+  'im-paste': '/images/im-paste.jpg',
+  'im-popcorn': '/images/im-chips.jpg',
+  'im-soup': '/images/im-oats.jpg',
+  'im-tissue': '/images/grocery.png',
+  'im-bulb': '/images/grocery.png',
+  'im-sanitizer': '/images/surf-excel.jpg',
+  'im-whey': '/images/protein-bar.jpg',
+  'im-peanut': '/images/protein-bar.jpg',
+  'im-electro': '/images/energy-drink.jpg',
 };
 
 function hashIndex(seed, mod) {
@@ -79,7 +110,8 @@ function hashIndex(seed, mod) {
   return h % mod;
 }
 
-export const assetUrl = (p) => (typeof p === 'string' && p.startsWith('/') ? `${import.meta.env.BASE_URL}${p.slice(1)}` : p);
+export const assetUrl = (p) =>
+  typeof p === 'string' && p.startsWith('/') ? `${import.meta.env.BASE_URL}${p.slice(1)}` : p;
 
 export function resolveImage(seed) {
   if (!seed) return { src: assetUrl('/images/food8.jpg'), fallback: assetUrl('/images/food8.jpg') };
@@ -87,6 +119,7 @@ export function resolveImage(seed) {
   if (CATEGORY_IMAGES[seed]) return mapEntry(CATEGORY_IMAGES[seed]);
   if (RESTAURANT_IMAGES[seed]) return mapEntry(RESTAURANT_IMAGES[seed]);
   if (IM_CAT_IMAGES[seed]) return { src: assetUrl(IM_CAT_IMAGES[seed]), fallback: assetUrl('/images/grocery.png') };
+  if (IM_PRODUCT_IMAGES[seed]) return { src: assetUrl(IM_PRODUCT_IMAGES[seed]), fallback: assetUrl('/images/grocery.png') };
 
   const localFallback = assetUrl(DISH_POOL[hashIndex(seed, DISH_POOL.length)]);
   if (DISH_CDN[seed]) {
@@ -95,4 +128,48 @@ export function resolveImage(seed) {
       : { src: assetUrl(DISH_CDN[seed].src), fallback: assetUrl(DISH_CDN[seed].fallback) };
   }
   return { src: localFallback, fallback: assetUrl('/images/food8.jpg') };
+}
+
+let preloaded = false;
+export function preloadAppMedia() {
+  if (preloaded || typeof Image === 'undefined') return;
+  preloaded = true;
+  const paths = new Set([
+    '/images/food1.jpg',
+    '/images/food2.jpg',
+    '/images/food3.jpg',
+    '/images/food4.jpg',
+    '/images/food5.jpg',
+    '/images/food6.jpg',
+    '/images/food8.jpg',
+    '/images/food9.jpg',
+    '/images/plate-food1.jpg',
+    '/images/burger.png',
+    '/images/grocery.png',
+    '/images/surf-excel.jpg',
+    '/images/protein-bar.jpg',
+    '/images/energy-drink.jpg',
+    '/images/flash-milk.jpg',
+    '/images/flash-bread.jpg',
+    '/images/flash-curd.jpg',
+    '/images/flash-juice.jpg',
+    '/images/flash-paneer.jpg',
+    '/images/flash-banana.jpg',
+    '/images/im-maggi.jpg',
+    '/images/im-chips.jpg',
+    '/images/im-choco.jpg',
+    '/images/im-cola.jpg',
+    '/images/im-butter.jpg',
+    '/images/im-eggs.jpg',
+    '/images/im-biscuit.jpg',
+    '/images/im-namkeen.jpg',
+    '/images/im-water.jpg',
+    '/images/im-pasta.jpg',
+    '/images/im-oats.jpg',
+    '/images/im-paste.jpg',
+  ]);
+  paths.forEach((p) => {
+    const img = new Image();
+    img.src = assetUrl(p);
+  });
 }

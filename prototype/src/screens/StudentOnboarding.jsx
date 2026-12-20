@@ -74,7 +74,7 @@ export function HubIntro() {
       </div>
 
       <div className="cta-bar">
-        <button className="btn block lg" onClick={() => dispatch({ type: 'NAV', screen: 'signin' })}>
+        <button className="btn block lg" data-wt="verify-email-btn" onClick={() => dispatch({ type: 'NAV', screen: 'signin' })}>
           Verify with college email
         </button>
       </div>
@@ -116,35 +116,38 @@ export function SignIn() {
   };
 
   return (
-    <div style={{ position: 'absolute', inset: 0, background: 'var(--ink-1)' }}>
-      <div className="body pad-status" style={{ color: '#fff' }}>
-        <div style={{ padding: '22px 22px 40px' }}>
-          <div className="row gap2">
-            <HubMark size={20} color="#fff" />
-            <div className="t-h3 c-white">Student verification</div>
-          </div>
+    <div style={{ position: 'absolute', inset: 0, background: 'var(--surface-2)' }}>
+      <div className="body pad-status">
+        <AppBar title="Student email" sub={CAMPUS.shortName} />
 
-          <div className="sp5" />
-
-          <div className="card" style={{ background: '#fff', color: 'var(--ink-2)', padding: 20, borderRadius: 18 }}>
+        <div style={{ padding: '16px 16px 40px' }}>
+          <div className="card-flat" style={{ background: '#fff', padding: 18, borderRadius: 16 }}>
             {stage === 'choose' && (
               <>
-                <div className="center col gap2">
+                <div className="row gap3" style={{ alignItems: 'center' }}>
                   <div
                     className="center"
-                    style={{ width: 42, height: 42, borderRadius: '50%', border: '1px solid var(--line)', font: '800 19px/1 var(--font)', color: '#4285f4' }}
+                    style={{ width: 38, height: 38, borderRadius: '50%', border: '1px solid var(--line)', font: '800 17px/1 var(--font)', color: '#4285f4', flex: 'none' }}
                   >
                     G
                   </div>
-                  <div className="t-h2">Sign in with Google</div>
-                  <div className="t-caps c5 ta-c">to continue to Swiggy Student Hub</div>
+                  <div>
+                    <div className="t-h2">Choose Google account</div>
+                    <div className="t-caps c5" style={{ marginTop: 2 }}>Use your .ac.in campus email</div>
+                  </div>
                 </div>
-                <div className="sp5" />
+                <div className="divider" style={{ margin: '14px 0 8px' }} />
                 {ACCOUNTS.map((a) => (
-                  <button key={a.id} className="row gap3" style={{ width: '100%', padding: '11px 0', textAlign: 'left', opacity: a.college ? 1 : 0.72 }} onClick={() => pick(a)}>
+                  <button
+                    key={a.id}
+                    data-wt={a.college ? 'email-college' : 'email-personal'}
+                    className="row gap3"
+                    style={{ width: '100%', padding: '11px 0', textAlign: 'left', opacity: a.college ? 1 : 0.68 }}
+                    onClick={() => pick(a)}
+                  >
                     <div
                       className="center"
-                      style={{ width: 36, height: 36, borderRadius: '50%', background: `hsl(${a.hue} 70% 93%)`, color: `hsl(${a.hue} 70% 36%)`, font: '800 15px/1 var(--font)', flex: 'none' }}
+                      style={{ width: 36, height: 36, borderRadius: '50%', background: a.college ? 'var(--brand-tint)' : 'var(--surface-2)', color: a.college ? 'var(--brand-dark)' : 'var(--ink-4)', font: '800 14px/1 var(--font)', flex: 'none' }}
                     >
                       {a.name[0]}
                     </div>
@@ -152,16 +155,16 @@ export function SignIn() {
                       <div className="t-h3">{a.name}</div>
                       <div className="t-caps c5 ell">{a.email}</div>
                     </div>
-                    {a.college && <span className="pill brand">.ac.in</span>}
+                    {a.college && <span className="pill green">.ac.in</span>}
                   </button>
                 ))}
                 {err && (
-                  <div className="t-caps c-red" style={{ marginTop: 4, fontWeight: 700 }}>{err}</div>
+                  <div className="t-caps c-red" style={{ marginTop: 6, fontWeight: 700 }}>{err}</div>
                 )}
                 <div className="divider" style={{ margin: '8px 0' }} />
-                <button className="row gap3" style={{ width: '100%', padding: '11px 0' }} onClick={() => { setErr(''); setStage('custom'); }}>
-                  <div className="center" style={{ width: 36, height: 36, borderRadius: '50%', background: 'var(--surface-3)', color: 'var(--ink-5)', flex: 'none' }}>+</div>
-                  <div className="t-h3 c4">Use another college account</div>
+                <button className="row gap3" style={{ width: '100%', padding: '10px 0' }} onClick={() => { setErr(''); setStage('custom'); }}>
+                  <div className="center" style={{ width: 36, height: 36, borderRadius: '50%', background: 'var(--surface-2)', color: 'var(--ink-4)', flex: 'none' }}>+</div>
+                  <div className="t-h3 c4">Add another college email</div>
                 </button>
               </>
             )}
@@ -169,7 +172,7 @@ export function SignIn() {
             {stage === 'custom' && (
               <>
                 <div className="t-h2">Enter college email</div>
-                <div className="t-caps c5" style={{ marginTop: 4 }}>Must end with .ac.in or .edu</div>
+                <div className="t-caps c5" style={{ marginTop: 3 }}>Accepted domains: .ac.in or .edu</div>
                 <div className="sp4" />
                 <input
                   className="field"
@@ -184,7 +187,6 @@ export function SignIn() {
                   <button className="btn ghost-dark sm" onClick={() => { setErr(''); setStage('choose'); }}>Back</button>
                   <button
                     className="btn sm"
-                    style={{ background: '#1a73e8' }}
                     onClick={() => {
                       const e = customEmail.trim().toLowerCase();
                       if (!/^[^@\s]+@[^@\s]+\.(ac\.in|edu|edu\.in)$/.test(e)) {
@@ -204,28 +206,23 @@ export function SignIn() {
 
             {stage === 'consent' && (
               <>
-                <div className="row gap2">
-                  <div className="center" style={{ width: 28, height: 28, borderRadius: '50%', border: '1px solid var(--line)', font: '800 13px/1 var(--font)', color: '#4285f4' }}>G</div>
+                <div className="row gap2" style={{ alignItems: 'center' }}>
+                  <div className="center" style={{ width: 30, height: 30, borderRadius: '50%', border: '1px solid var(--line)', font: '800 13px/1 var(--font)', color: '#4285f4' }}>G</div>
                   <IcChevron size={14} stroke="var(--ink-6)" />
-                  <div className="center" style={{ width: 28, height: 28, borderRadius: 9, background: 'var(--brand)' }}>
+                  <div className="center" style={{ width: 30, height: 30, borderRadius: 9, background: 'var(--brand)' }}>
                     <HubMark size={16} color="#fff" />
                   </div>
                 </div>
-                <div className="sp4" />
-                <div className="t-h1">Verify with Google</div>
-                <div className="t-caps c5" style={{ marginTop: 6 }}>{picked.email}</div>
-                <div className="sp4" />
-                <CheckItem>Check .ac.in campus domain</CheckItem>
-                <CheckItem>Unlock Student Hub</CheckItem>
                 <div className="sp3" />
-                <div className="callout" style={{ padding: 10 }}>
-                  <div className="ci">🔒</div>
-                  <div className="t-caps c4">Domain only · emails never read</div>
-                </div>
+                <div className="t-h1">Confirm student ID</div>
+                <div className="t-caps c5" style={{ marginTop: 4 }}>{picked.email}</div>
+                <div className="sp4" />
+                <CheckItem>Checks campus email domain only</CheckItem>
+                <CheckItem>Unlocks Student Hub on home screen</CheckItem>
                 <div className="sp4" />
                 <div className="row gap2" style={{ justifyContent: 'flex-end' }}>
                   <button className="btn ghost-dark sm" onClick={() => setStage('choose')}>Cancel</button>
-                  <button className="btn sm" style={{ background: '#1a73e8' }} onClick={approve}>Continue</button>
+                  <button className="btn sm" data-wt="signin-continue" onClick={approve}>Continue</button>
                 </div>
               </>
             )}
@@ -235,10 +232,9 @@ export function SignIn() {
                 <motion.div
                   animate={{ rotate: 360 }}
                   transition={{ repeat: Infinity, duration: 0.9, ease: 'linear' }}
-                  style={{ width: 34, height: 34, borderRadius: '50%', border: '3px solid var(--surface-3)', borderTopColor: 'var(--brand)' }}
+                  style={{ width: 32, height: 32, borderRadius: '50%', border: '3px solid var(--surface-3)', borderTopColor: 'var(--brand)' }}
                 />
-                <div className="t-h3">Checking {picked.email.split('@')[1]}</div>
-                <div className="t-caps c5 ta-c">Matching against recognised campuses</div>
+                <div className="t-h3">Verifying {picked.email.split('@')[1]}</div>
               </div>
             )}
           </div>
@@ -268,19 +264,19 @@ export function HubAdded() {
             animate={{ scale: 1, opacity: 1 }}
             transition={{ type: 'spring', stiffness: 260, damping: 15 }}
             className="center"
-            style={{ width: 62, height: 62, borderRadius: 19, background: 'var(--brand)', boxShadow: '0 10px 28px rgba(252,128,25,.34)' }}
+            style={{ width: 56, height: 56, borderRadius: 16, background: 'var(--green)' }}
           >
-            <IcCheck size={32} sw={3} stroke="#fff" />
+            <IcCheck size={28} sw={3} stroke="#fff" />
           </motion.div>
 
-          <div className="sp5" />
+          <div className="sp4" />
           <div className="t-hero">Student Hub unlocked</div>
-          <div className="metric" style={{ marginTop: 6 }}>
+          <div className="metric" style={{ marginTop: 4 }}>
             <span>{state.email}</span>
           </div>
 
-          <div className="sp5" />
-          <MapCanvas height={190} you={[30, 30]} activeDropId={step >= 2 ? 'dp-main-gate' : null} showFence />
+          <div className="sp4" />
+          <MapCanvas height={180} you={[30, 30]} activeDropId={step >= 2 ? 'dp-main-gate' : null} showFence />
           <div className="sp3" />
           <div className="row gap2">
             <span className="pill green"><IcCheck size={11} sw={3} /> {CAMPUS.shortName}</span>
@@ -291,22 +287,20 @@ export function HubAdded() {
             )}
           </div>
 
-          <div className="sp4" />
-          <div className="t-h3">Delivery at Main Gate</div>
-          <div className="t-caps c5" style={{ marginTop: 4 }}>
-            Campus location will be requested when you open Student Hub.
-          </div>
+          <div className="sp3" />
+          <div className="t-caps c5">Main Gate drop · Location opens inside Student Hub</div>
           <div className="sp8" />
         </div>
       </div>
 
       <div className="cta-bar">
-        <button className="btn block lg" onClick={() => dispatch({ type: 'TAB', tab: 'hub' })}>
+        <button className="btn block lg" data-wt="hub-added-open-hub" onClick={() => dispatch({ type: 'TAB', tab: 'hub' })}>
           Open Student Hub
         </button>
         <div className="sp2" />
         <button
           className="t-cap c5"
+          data-wt="hub-added-back-food"
           style={{ width: '100%', padding: 6 }}
           onClick={() => dispatch({ type: 'TAB', tab: 'food' })}
         >

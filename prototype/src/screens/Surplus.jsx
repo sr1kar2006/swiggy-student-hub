@@ -39,11 +39,36 @@ export default function Surplus({ tab: initialTab = 'unlocks' }) {
       <div className="body pad-status has-nav">
         <AppBar title="Below Retail" sub="Instamart pools and closing menus" />
 
-        <div style={{ background: '#fff', padding: '12px 16px' }}>
+        <div style={{ background: '#fff', padding: '12px 16px', borderBottom: '1px solid var(--line-2)' }}>
           <div className="seg">
-            <button className={tab === 'unlocks' ? 'on' : ''} onClick={() => setTab('unlocks')}>Bulk Unlocks</button>
-            <button className={tab === 'flash' ? 'on' : ''} onClick={() => setTab('flash')}>Flash Surplus</button>
-            <button className={tab === 'bags' ? 'on' : ''} onClick={() => setTab('bags')}>Closing Bags</button>
+            <button data-wt="surplus-tab-unlocks" className={tab === 'unlocks' ? 'on' : ''} onClick={() => setTab('unlocks')}>Bulk Unlocks</button>
+            <button data-wt="surplus-tab-flash" className={tab === 'flash' ? 'on' : ''} onClick={() => setTab('flash')}>Flash Surplus</button>
+            <button data-wt="surplus-tab-bags" className={tab === 'bags' ? 'on' : ''} onClick={() => setTab('bags')}>Closing Bags</button>
+          </div>
+
+          <div
+            data-wt="surplus-rule-bar"
+            className="row-b"
+            style={{
+              marginTop: 10,
+              padding: '8px 10px',
+              borderRadius: 10,
+              background: 'var(--surface-2)',
+            }}
+          >
+            <span className="t-caps c3" style={{ fontWeight: 600 }}>
+              {tab === 'unlocks'
+                ? 'Pay MRP now or wait ~30-40 min · BR Credits on fill'
+                : tab === 'flash'
+                  ? 'Single Pilani dark store · Sealed items'
+                  : 'Late-night surplus · 50% off before kitchen close'}
+            </span>
+            <span
+              className={`pill ${tab === 'unlocks' ? '' : 'green'}`}
+              style={{ fontSize: 9.5, fontWeight: 800, flex: 'none' }}
+            >
+              {tab === 'unlocks' ? 'No Batch' : 'Batch valid'}
+            </span>
           </div>
         </div>
 
@@ -77,17 +102,33 @@ export default function Surplus({ tab: initialTab = 'unlocks' }) {
 /* ================= 1. Hostel Bulk Unlocks (Instamart) ================= */
 function BulkUnlocks() {
   const { state, dispatch } = useStore();
+  const [notifySet, setNotifySet] = useState({});
   return (
     <div style={{ background: '#fff', padding: '14px 16px 18px' }}>
-      <SecTitle sub="Order together on Instamart, lower price">Hostel bulk pools</SecTitle>
+      <SecTitle
+        sub="Pay MRP now or notify once pool fills"
+        right={
+          state.brCredits > 0 ? (
+            <span className="pill green" style={{ fontWeight: 800 }}>
+              {inr(state.brCredits)} BR Credits
+            </span>
+          ) : null
+        }
+      >
+        Hostel bulk pools
+      </SecTitle>
 
       <div className="col gap3">
-        {state.unlocks.map((u) => {
+        {state.unlocks.map((u, idx) => {
           const hit = u.joined >= u.needed;
           const pct = Math.min(100, (u.joined / u.needed) * 100);
           const left = Math.max(0, u.needed - u.joined);
+          const gapCredit = Math.max(0, u.mrp - u.unlockPrice);
+          const estTime = u.estFill || '30-40 min';
+          const watching = Boolean(notifySet[u.id]);
+          const inCartQty = state.cart?.items.find((i) => i.id === u.productId)?.qty || 0;
           return (
-            <div key={u.id} className="card-flat" style={{ padding: 14, borderColor: hit ? 'var(--green)' : undefined }}>
+            <div key={u.id} className="card-flat" style={{ padding: 14, borderColor: hit || u.youIn ? 'var(--green)' : undefined }}>
               <div className="row gap3" style={{ alignItems: 'center' }}>
                 <PackTile
                   seed={u.productId}
@@ -99,22 +140,19 @@ function BulkUnlocks() {
                 />
                 <div className="grow" style={{ minWidth: 0 }}>
                   <div className="row gap2" style={{ marginBottom: 3 }}>
-                    <span
-                      style={{
-                        font: '800 9px/1 var(--font)',
-                        padding: '2.5px 6px',
-                        borderRadius: 5,
-                        background: '#ede9fe',
-                        color: '#5b21b6',
-                      }}
-                    >
+                    <span className="pill" style={{ fontSize: 9.5, fontWeight: 700, padding: '2px 7px' }}>
                       Instamart
                     </span>
                     <span className="t-caps c5">{u.hostelName}</span>
                   </div>
                   <div className="t-h3 ell">{u.title}</div>
                   <div className="t-caps c5" style={{ marginTop: 2 }}>{u.pack}</div>
-                  <div className="t-h3 c2" style={{ marginTop: 5 }}>{inr(u.unlockPrice)}</div>
+                  <div className="row gap2 wrap" style={{ marginTop: 5, alignItems: 'center' }}>
+                    <span className="t-h3 c2">{inr(u.mrp)} now</span>
+                    <span className="pill green" style={{ fontSize: 9.5, fontWeight: 800 }}>
+                      Slashes to {inr(u.unlockPrice)} (+{inr(gapCredit)} BR Credits)
+                    </span>
+                  </div>
                 </div>
               </div>
 
@@ -123,31 +161,86 @@ function BulkUnlocks() {
               <div className="row-b" style={{ marginTop: 7 }}>
                 <span className="t-caps c3" style={{ fontWeight: 600 }}>
                   <IcUsers size={10} style={{ display: 'inline', marginRight: 3 }} />
-                  {u.joined} of {u.needed} joined
+                  {u.joined} of {u.needed} joined · {left} left
                 </span>
-                <span className="t-caps c5">Ends {fmtClock(u.endsAt)}</span>
+                <span className="t-caps c-brand" style={{ fontWeight: 700 }}>
+                  Est. {estTime} to fill
+                </span>
               </div>
 
-              <div className="t-caps" style={{ marginTop: 6, fontWeight: 600, color: hit ? 'var(--green)' : 'var(--brand-dark)' }}>
-                {hit
-                  ? 'Pool unlocked for everyone'
-                  : `${left} more student${left > 1 ? 's unlock' : ' unlocks'} this price`}
+              <div
+                data-wt={idx === 0 ? 'unlock-est-note' : undefined}
+                className="t-caps c4"
+                style={{ marginTop: 6, lineHeight: 1.35 }}
+              >
+                {u.youIn
+                  ? `Joined at ${inr(u.mrp)}. Notifies once ${left} more join (~${estTime}) to credit ${inr(gapCredit)} BR Credits.`
+                  : hit
+                    ? `Pool filled! Checkout now for ${inr(u.unlockPrice)} (+${inr(gapCredit)} BR Credits).`
+                    : `Est. ${estTime} for ${left} more order${left > 1 ? 's' : ''}. Pay ${inr(u.mrp)} now or wait for ${inr(u.unlockPrice)} alert.`}
               </div>
 
               <div className="row gap2" style={{ marginTop: 11 }}>
                 <button
-                  className={`btn sm ${u.youIn ? 'ghost-dark' : ''}`}
+                  data-wt={idx === 0 ? 'unlock-buy-first' : undefined}
+                  className={`btn sm ${u.youIn || inCartQty > 0 ? 'ghost-dark' : ''}`}
                   style={{ flex: 1 }}
                   disabled={u.youIn}
-                  onClick={async () => {
-                    await mcp('im', 'surplus.join_unlock', { unlockId: u.id });
-                    dispatch({ type: 'JOIN_UNLOCK', unlockId: u.id });
+                  onClick={() => {
+                    dispatch({
+                      type: 'ADD_ITEM',
+                      vertical: 'instamart',
+                      sourceId: 'ds-pilani-1',
+                      sourceName: 'Instamart · Pilani 1',
+                      item: {
+                        id: u.productId,
+                        name: `${u.title} (Bulk Pool)`,
+                        price: u.mrp,
+                        mrp: u.mrp,
+                        unlockPrice: u.unlockPrice,
+                        bulkUnlockId: u.id,
+                        estFill: estTime,
+                        leftCount: left,
+                        veg: true,
+                        hue: u.hue,
+                      },
+                    });
+                    dispatch({
+                      type: 'TOAST',
+                      toast: {
+                        kind: 'campus',
+                        title: `Added at ${inr(u.mrp)} · Est. ${estTime}`,
+                        body: `Notifies you when ${left} more join, crediting +${inr(gapCredit)} to BR Credits.`,
+                      },
+                    });
                   }}
                 >
-                  {u.youIn ? 'Joined' : 'Chip in'}
+                  {u.youIn
+                    ? 'Paid & Joined'
+                    : inCartQty > 0
+                      ? `In Cart (${inCartQty})`
+                      : `Buy now · ${inr(u.mrp)}`}
                 </button>
-                <button className="btn sm ghost-dark" style={{ width: 44 }} title="Share with your wing">
-                  <IcShare size={15} />
+                <button
+                  data-wt={idx === 0 ? 'unlock-notify-first' : undefined}
+                  className={`btn sm ${watching ? '' : 'ghost-dark'}`}
+                  style={{ padding: '0 10px', fontSize: 11 }}
+                  onClick={() => {
+                    const next = !watching;
+                    setNotifySet((prev) => ({ ...prev, [u.id]: next }));
+                    if (next) {
+                      dispatch({
+                        type: 'TOAST',
+                        toast: {
+                          kind: 'ok',
+                          title: `Notify set for ${inr(u.unlockPrice)}`,
+                          body: `Est. ${estTime} for ${left} more students to unlock ${u.title}.`,
+                        },
+                      });
+                    }
+                  }}
+                >
+                  {watching ? `Notifying ✓` : `Notify at ${inr(u.unlockPrice)}`}
                 </button>
               </div>
             </div>
@@ -168,7 +261,7 @@ function FlashSurplus() {
       <SecTitle sub={`${total} sealed items, near best-before`}>Instamart flash sale</SecTitle>
 
       <div className="col gap2">
-        {state.flash.map((f) => {
+        {state.flash.map((f, idx) => {
           const bestBefore = state.simMins + f.bestBeforeHrs * 60;
           const qty = state.cart?.items.find((i) => i.id === f.productId)?.qty || 0;
           return (
@@ -193,11 +286,12 @@ function FlashSurplus() {
               </div>
               <AddControl
                 small
+                dataWt={idx === 0 ? 'flash-add-first' : undefined}
                 qty={qty}
                 onAdd={() =>
                   dispatch({
                     type: 'ADD_ITEM', vertical: 'instamart', sourceId: 'ds-pilani-1', sourceName: 'Instamart · Pilani 1',
-                    item: { id: f.productId, name: f.title, price: f.price, veg: true, hue: f.hue },
+                    item: { id: f.productId, name: f.title, price: f.price, veg: true, hue: f.hue, flashSurplus: true },
                   })
                 }
                 onRemove={() => dispatch({ type: 'REMOVE_ITEM', itemId: f.productId })}
@@ -223,7 +317,7 @@ function ClosingBags({ onGuardrails }) {
   return (
     <div style={{ background: '#fff', padding: '14px 16px 18px' }}>
       <SecTitle
-        sub="Flat 50% off remaining menu"
+        sub="Late-night surplus at flat 50% off before close"
         right={<button className="t-cap c-brand" onClick={onGuardrails}>Rules</button>}
       >
         Closing soon
@@ -237,6 +331,7 @@ function ClosingBags({ onGuardrails }) {
           return (
             <button
               key={r.id}
+              data-wt={`closing-rest-${r.id}`}
               className="card-flat"
               style={{ width: '100%', textAlign: 'left', padding: 13 }}
               onClick={() => dispatch({ type: 'NAV', screen: 'closingMenu', params: { id: r.id } })}
@@ -375,6 +470,7 @@ export function ClosingMenu({ id }) {
                     <div style={{ position: 'absolute', bottom: -10, left: '50%', transform: 'translateX(-50%)' }}>
                       <AddControl
                         small
+                        dataWt={idx === 0 ? 'closing-add-first' : undefined}
                         qty={qty}
                         onAdd={() =>
                           dispatch({

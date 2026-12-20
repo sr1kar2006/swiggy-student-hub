@@ -53,7 +53,7 @@ export default function StudentHub() {
             <div className="sp4" />
             <MapCanvas height={185} you={null} activeDropId="dp-main-gate" showFence />
             <div className="sp5" />
-            <button className="btn block lg" onClick={allowLocation} disabled={locating}>
+            <button className="btn block lg" data-wt="allow-location-btn" onClick={allowLocation} disabled={locating}>
               {locating ? 'Detecting campus location...' : 'Allow location access'}
             </button>
           </div>
@@ -80,7 +80,7 @@ export default function StudentHub() {
 
         <div style={{ padding: '12px 14px 0' }}>
           {/* Live Campus Map: Main Gate delivery only */}
-          <div className="card" style={{ background: '#fff', padding: 12, marginBottom: 12 }}>
+          <div className="card" data-wt="hub-map-card" style={{ background: '#fff', padding: 12, marginBottom: 12 }}>
             <div className="row-b" style={{ marginBottom: 8 }}>
               <div className="row gap1">
                 <IcPin size={15} stroke="var(--brand)" />
@@ -133,13 +133,15 @@ export default function StudentHub() {
           {/* The 4 Student Hub Features with photos and one crisp plain-English line */}
           <div className="col gap2">
             <FeatureCard
+              dataWt="hub-card-batch"
               img="/images/food8.jpg"
               name="Batch"
-              badge="Order now"
-              desc="Share delivery to Main Gate and earn Batch Credits if more join."
+              badge="Instamart & Food"
+              desc="Share dark-store Instamart or restaurant Food deliveries to Main Gate and earn Batch Credits."
               onClick={() => go('batchHub')}
             />
             <FeatureCard
+              dataWt="hub-card-ahead"
               img="/images/plate-food1.jpg"
               name="Ahead"
               badge="Weekly plan"
@@ -147,6 +149,7 @@ export default function StudentHub() {
               onClick={() => go('ahead')}
             />
             <FeatureCard
+              dataWt="hub-card-surplus"
               img="/images/surf-excel.jpg"
               name="Below Retail"
               badge="Pool & surplus"
@@ -154,6 +157,7 @@ export default function StudentHub() {
               onClick={() => go('surplus')}
             />
             <FeatureCard
+              dataWt="hub-card-spaces"
               img="/images/food5.jpg"
               name="Spaces"
               badge="3 PM to 7 PM"
@@ -169,9 +173,10 @@ export default function StudentHub() {
   );
 }
 
-function FeatureCard({ img, name, badge, desc, onClick }) {
+function FeatureCard({ img, name, badge, desc, onClick, dataWt }) {
   return (
     <button
+      data-wt={dataWt}
       className="card row gap3"
       style={{
         width: '100%',
