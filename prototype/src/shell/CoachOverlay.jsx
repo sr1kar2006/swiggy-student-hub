@@ -328,10 +328,12 @@ export default function CoachOverlay({ mode, onModeChange, stageRef, phoneRef })
             const rawTop = tr.top - sr.top;
             const rawRight = tr.right - sr.left;
             const rawBottom = tr.bottom - sr.top;
-            const left = Math.max(phone.left + 12, rawLeft);
-            const top = Math.max(phone.top + 14, rawTop);
-            const right = Math.min(phone.right - 12, rawRight);
-            const bottom = Math.min(phone.bottom - 14, rawBottom);
+            const padX = sr.width <= 460 ? 2 : 12;
+            const padY = sr.width <= 460 ? 2 : 14;
+            const left = Math.max(phone.left + padX, rawLeft);
+            const top = Math.max(phone.top + padY, rawTop);
+            const right = Math.min(phone.right - padX, rawRight);
+            const bottom = Math.min(phone.bottom - padY, rawBottom);
             const width = Math.max(24, right - left);
             const height = Math.max(24, bottom - top);
             target = {
@@ -483,10 +485,12 @@ export default function CoachOverlay({ mode, onModeChange, stageRef, phoneRef })
     arrowPath = `M ${anchorX.toFixed(1)} ${anchorY.toFixed(1)} C ${c1x.toFixed(1)} ${c1y.toFixed(1)}, ${c2x.toFixed(1)} ${c2y.toFixed(1)}, ${endX.toFixed(1)} ${endY.toFixed(1)}`;
   }
 
+  const mobileDockTop = !isDesktop && Boolean(target && target.cy > stageH * 0.5);
+
   return (
     <>
-      {/* Minimal Top-Left Progress HUD */}
-      <div className="coach-hud">
+      {/* Minimal Top-Left Progress HUD (on mobile, moves to bottom when target is in upper half) */}
+      <div className={`coach-hud${!isDesktop ? (mobileDockTop ? ' mobile-top' : ' mobile-bottom') : ''}`}>
         <div className="coach-hud-top">
           <span className="coach-act-pill">{step.act}</span>
           <span className="coach-step-count">
@@ -579,7 +583,7 @@ export default function CoachOverlay({ mode, onModeChange, stageRef, phoneRef })
         {(showOverlay || (!isDesktop && target)) && (
           <motion.div
             key={currentStepKey}
-            className={`coach-callout ${isDesktop ? '' : 'mobile'}`}
+            className={`coach-callout ${isDesktop ? '' : `mobile${target && target.cy > stageH * 0.5 ? ' is-top' : ''}`}`}
             style={isDesktop ? { left: cardLeft, top: cardTop, width: cardW } : undefined}
             initial={{ opacity: 0, scale: 0.96 }}
             animate={{ opacity: 1, scale: 1 }}

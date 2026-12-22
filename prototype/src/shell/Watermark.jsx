@@ -15,13 +15,20 @@ export default function Watermark({ launching }) {
     let disposed = false;
 
     const applyHostStyle = (el) => {
-      const mobile = window.innerWidth <= 960;
+      const phone = window.innerWidth <= 460;
+      const tablet = window.innerWidth <= 960;
       const styles = {
         position: 'fixed',
-        left: mobile ? '14px' : '28px',
-        bottom: mobile ? '10px' : '24px',
+        left: phone ? '0' : tablet ? '16px' : '28px',
+        right: phone ? '0' : 'auto',
+        bottom: phone ? '0' : tablet ? '12px' : '24px',
+        height: phone ? '24px' : 'auto',
         'z-index': '45',
-        display: 'block',
+        display: phone ? 'flex' : 'block',
+        'align-items': phone ? 'center' : 'stretch',
+        'justify-content': phone ? 'center' : 'flex-start',
+        background: phone ? '#1c100a' : 'transparent',
+        'border-top': phone ? '1px solid rgba(255, 169, 77, 0.22)' : 'none',
         visibility: launching ? 'hidden' : 'visible',
         opacity: launching ? '0' : '1',
         'pointer-events': 'none',
@@ -33,8 +40,7 @@ export default function Watermark({ launching }) {
         filter: 'none',
         margin: '0',
         padding: '0',
-        width: 'auto',
-        height: 'auto',
+        width: phone ? '100vw' : 'auto',
       };
       Object.entries(styles).forEach(([k, v]) => {
         if (el.style.getPropertyValue(k) !== v || el.style.getPropertyPriority(k) !== 'important') {
@@ -77,8 +83,8 @@ export default function Watermark({ launching }) {
         }
         @media (max-width: 960px) {
           .wm {
-            font-size: 10px;
-            color: rgba(255, 255, 255, 0.72);
+            font-size: 10.5px;
+            color: rgba(255, 255, 255, 0.88);
           }
         }
       `;

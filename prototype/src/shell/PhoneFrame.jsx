@@ -32,7 +32,7 @@ export default function PhoneFrame() {
     <div ref={stageRef} className={launching ? 'stage launching' : coachMode === 'active' ? 'stage coach-active' : 'stage'}>
       <div className="stage-phone-wrap">
         <div ref={phoneRef} className="phone">
-          <div className="screen-root" style={{ '--cta-bottom': showNav ? 'var(--nav-h)' : '0px' }}>
+          <div className="screen-root" style={{ '--cta-bottom': showNav ? 'calc(var(--nav-h) + max(0px, env(safe-area-inset-bottom, 0px) - 6px))' : '0px' }}>
             <div className="notch" />
             <Navigator />
             <StatusBar light={LIGHT_STATUS.has(top.screen)} />
