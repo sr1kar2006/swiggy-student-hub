@@ -80,7 +80,7 @@ export default function Navigator() {
   const top = state.stack[state.stack.length - 1];
   const Screen = REGISTRY[top.screen] || FoodHome;
   const depth = state.stack.length;
-  const key = `${top.screen}-${depth}`;
+  const key = `${top.screen}-${depth}-${state.coachRevision || 0}`;
 
   const variant = MODAL.has(top.screen)
     ? { initial: { y: '100%' }, animate: { y: 0 }, exit: { y: '100%' } }

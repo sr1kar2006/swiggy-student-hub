@@ -348,12 +348,45 @@ export function AheadPlanner({ cartQueue = [], autoOpen = null, initialDay = 'Mo
       setBuilderDay(initialDay || 'Mon');
       setSemesterOpen(true);
       setTweakOpen(false);
+    } else if (autoOpen === 'semesterMon') {
+      const seeded = cloneTimetable(semesterTimetable);
+      if (!seeded.Mon?.length) {
+        seeded.Mon = [{ label: 'CS F211 Lecture', from: 600, to: 720 }];
+      }
+      setDraftTimetable(seeded);
+      setBuilderDay(initialDay || 'Mon');
+      setSemesterOpen(true);
+      setTweakOpen(false);
+    } else if (autoOpen === 'semesterFilled') {
+      const seeded = cloneTimetable(semesterTimetable);
+      WEEKDAYS.forEach((d) => {
+        if (!seeded[d]?.length) {
+          seeded[d] = [{ label: 'CS F211 Lecture', from: 600, to: 720 }];
+        }
+      });
+      setDraftTimetable(seeded);
+      setBuilderDay(initialDay || 'Mon');
+      setSemesterOpen(true);
+      setTweakOpen(false);
     } else if (autoOpen === 'tweak') {
       const eff = getEffectiveClasses(initialDay || 'Thu', semesterTimetable, dayOverrides);
       setDraftDayClasses(eff.classes.map((c) => ({ ...c })));
       setSelectedDay(initialDay || 'Thu');
       setTweakOpen(true);
       setSemesterOpen(false);
+    } else if (autoOpen === 'customLunch') {
+      setSelectedDay(initialDay || 'Thu');
+      setSemesterOpen(false);
+      setTweakOpen(false);
+      setPicker(null);
+      setCustomWinId('w-lunch');
+      setCustomTimeVal(CUSTOM_TIME_CHOICES['w-lunch']?.[0] || '12:15 PM');
+    } else if (autoOpen === 'pickerLunch') {
+      setSelectedDay(initialDay || 'Thu');
+      setSemesterOpen(false);
+      setTweakOpen(false);
+      setCustomWinId(null);
+      setPicker({ day: initialDay || 'Thu', windowId: 'w-lunch', timeSlot: '1:15 PM' });
     } else {
       setSemesterOpen(false);
       setTweakOpen(false);

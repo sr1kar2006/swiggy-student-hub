@@ -88,10 +88,10 @@ const ACCOUNTS = [
   { id: 'a2', name: 'Aarav Sharma', email: 'f20240412@pilani.bits-pilani.ac.in', hue: 24, college: true },
 ];
 
-export function SignIn() {
+export function SignIn({ initialStage = 'choose', initialPicked = null }) {
   const { dispatch } = useStore();
-  const [stage, setStage] = useState('choose'); // choose | custom | consent | verifying
-  const [picked, setPicked] = useState(null);
+  const [stage, setStage] = useState(initialStage); // choose | custom | consent | verifying
+  const [picked, setPicked] = useState(initialPicked);
   const [customEmail, setCustomEmail] = useState('');
   const [err, setErr] = useState('');
 

@@ -101,6 +101,10 @@ export default function Cart({ autoOpen = null }) {
     if (autoOpen === 'wait') {
       setMatchView(null);
       setWaitSheet(true);
+    } else if (autoOpen === 'tagalong') {
+      setWaitSheet(false);
+      setMatchView({ waitMins: 0, choices: [], tagAlong: { sourceId: cart.sourceId, dropPointId: 'dp-main-gate', cartValue: 164 } });
+      setSelectedChoiceId('tag_along');
     } else if (autoOpen === 'batches45') {
       const choices = buildBatchChoices({ cart, waitMins: 45, existingBatches: state.batches });
       setWaitSheet(false);

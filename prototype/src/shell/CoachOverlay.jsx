@@ -129,6 +129,100 @@ function rectChanged(a, b) {
   );
 }
 
+function cloneSafe(value) {
+  if (value === null || typeof value !== 'object') return value;
+  if (Array.isArray(value)) return value.map(cloneSafe);
+  const out = {};
+  Object.keys(value).forEach((k) => {
+    out[k] = cloneSafe(value[k]);
+  });
+  return out;
+}
+
+const AHEAD_QUEUE_STEP_IDS = new Set([
+  'ahead-item1-focus',
+  'ahead-queue-pick-sat',
+  'ahead-place-item-1',
+  'ahead-item2-focus',
+  'ahead-queue-pick-mon',
+  'ahead-place-item-2',
+  'ahead-multi-checkout-note',
+]);
+
+const SPACES_DONE_STEP_IDS = new Set([
+  'spaces-qr-inspect',
+  'spaces-redeem-inspect',
+  'spaces-finish-hub',
+]);
+
+function patchPrevSnapshotParams(targetStep, snap) {
+  if (!targetStep || !snap?.stack?.length) return snap;
+  const top = snap.stack[snap.stack.length - 1];
+  if (!top) return snap;
+  let extra = null;
+  switch (targetStep.id) {
+    case 'signin-continue':
+      extra = {
+        initialStage: 'consent',
+        initialPicked: {
+          id: 'a2',
+          name: 'Aarav Sharma',
+          email: 'f20240412@pilani.bits-pilani.ac.in',
+          hue: 24,
+          college: true,
+        },
+      };
+      break;
+    case 'im-cart-pick-now':
+    case 'cart-pick-wait-45':
+      extra = { autoOpen: 'wait' };
+      break;
+    case 'im-cart-tagalong-inspect':
+    case 'im-cart-confirm-tagalong':
+      extra = { autoOpen: 'tagalong' };
+      break;
+    case 'cart-select-batch':
+    case 'cart-join-batch':
+      extra = { autoOpen: 'batches45' };
+      break;
+    case 'ahead-sem-add-class':
+      extra = { autoOpen: 'semester', initialDay: 'Mon' };
+      break;
+    case 'ahead-sem-copy-weekdays':
+      extra = { autoOpen: 'semesterMon', initialDay: 'Mon' };
+      break;
+    case 'ahead-sem-apply':
+      extra = { autoOpen: 'semesterFilled', initialDay: 'Mon' };
+      break;
+    case 'ahead-tweak-add-extra':
+    case 'ahead-tweak-save':
+      extra = { autoOpen: 'tweak', initialDay: 'Thu' };
+      break;
+    case 'ahead-save-custom-time':
+      extra = { autoOpen: 'customLunch', initialDay: 'Thu' };
+      break;
+    case 'ahead-pick-dish':
+      extra = { autoOpen: 'pickerLunch', initialDay: 'Thu' };
+      break;
+    case 'retail-closing-rest':
+      extra = { tab: 'bags' };
+      break;
+    case 'retail-flash-add':
+      extra = { tab: 'flash' };
+      break;
+    default:
+      break;
+  }
+  if (!extra) return snap;
+  return {
+    ...snap,
+    stack: [
+      ...snap.stack.slice(0, -1),
+      { ...top, params: { ...(top.params || {}), ...extra } },
+    ],
+  };
+}
+
 export default function CoachOverlay({ mode, onModeChange, stageRef, phoneRef }) {
   const { state, dispatch } = useStore();
   const steps = useMemo(buildCoachSteps, []);
@@ -139,6 +233,8 @@ export default function CoachOverlay({ mode, onModeChange, stageRef, phoneRef })
 
   const stepIdxRef = useRef(0);
   stepIdxRef.current = stepIdx;
+  const stateRef = useRef(state);
+  stateRef.current = state;
 
   const cursorElRef = useRef(null);
   const lastCursorPosRef = useRef({ x: 320, y: 240 });
@@ -146,6 +242,10 @@ export default function CoachOverlay({ mode, onModeChange, stageRef, phoneRef })
   const travelFromRef = useRef({ x: 320, y: 240 });
   const enteredStepRef = useRef('');
   const advancingRef = useRef(false);
+  const advanceTimerRef = useRef(null);
+  const snapshotsRef = useRef({});
+  const comingFromPrevRef = useRef(false);
+  const prevHoldKeyRef = useRef('');
 
   const step = steps[stepIdx] || steps[0];
   const isActive = mode === 'active';
@@ -153,10 +253,15 @@ export default function CoachOverlay({ mode, onModeChange, stageRef, phoneRef })
   const isSettled = isActive && settledKey === currentStepKey;
 
   const startTour = useCallback(() => {
+    clearTimeout(advanceTimerRef.current);
+    advanceTimerRef.current = null;
     setClickedTarget(false);
     setSettledKey('');
     enteredStepRef.current = '';
     advancingRef.current = false;
+    comingFromPrevRef.current = false;
+    prevHoldKeyRef.current = '';
+    snapshotsRef.current = {};
     dispatch({ type: 'RESET' });
     dispatch({ type: 'TAB', tab: 'food', sub: 'food' });
     dispatch({ type: 'RESET_TO', screen: 'food', params: { initialSub: 'all' } });
@@ -166,14 +271,20 @@ export default function CoachOverlay({ mode, onModeChange, stageRef, phoneRef })
   }, [dispatch, onModeChange]);
 
   const exitTour = useCallback(() => {
+    clearTimeout(advanceTimerRef.current);
+    advanceTimerRef.current = null;
+    advancingRef.current = false;
     onModeChange('idle');
   }, [onModeChange]);
 
   const advanceStep = useCallback(() => {
     if (advancingRef.current) return;
     advancingRef.current = true;
+    prevHoldKeyRef.current = '';
     setClickedTarget(false);
-    setTimeout(() => {
+    clearTimeout(advanceTimerRef.current);
+    advanceTimerRef.current = setTimeout(() => {
+      advanceTimerRef.current = null;
       advancingRef.current = false;
       const next = stepIdxRef.current + 1;
       if (next >= steps.length) {
@@ -184,14 +295,64 @@ export default function CoachOverlay({ mode, onModeChange, stageRef, phoneRef })
     }, 80);
   }, [steps.length, onModeChange]);
 
-  // Run optional non-navigating step hook (e.g., simulate peer joins on Tracking)
+  const prevStep = useCallback(() => {
+    if (stepIdxRef.current <= 0) return;
+    clearTimeout(advanceTimerRef.current);
+    advanceTimerRef.current = null;
+    advancingRef.current = false;
+
+    const prevIdx = Math.max(0, stepIdxRef.current - 1);
+    const targetStep = steps[prevIdx];
+    const currentStep = steps[stepIdxRef.current];
+    const snap = snapshotsRef.current[prevIdx];
+
+    comingFromPrevRef.current = true;
+    enteredStepRef.current = '';
+    prevHoldKeyRef.current = `${prevIdx}-${targetStep?.id || ''}`;
+    setClickedTarget(false);
+    setSettledKey('');
+
+    if (snap) {
+      const stayMountedQueue =
+        AHEAD_QUEUE_STEP_IDS.has(currentStep?.id) &&
+        AHEAD_QUEUE_STEP_IDS.has(targetStep?.id) &&
+        snap.stack?.[snap.stack.length - 1]?.screen === 'ahead' &&
+        stateRef.current.stack?.[stateRef.current.stack.length - 1]?.screen === 'ahead';
+
+      const stayMountedSpacesDone =
+        SPACES_DONE_STEP_IDS.has(currentStep?.id) &&
+        SPACES_DONE_STEP_IDS.has(targetStep?.id) &&
+        snap.stack?.[snap.stack.length - 1]?.screen === 'spaceCheckout' &&
+        stateRef.current.stack?.[stateRef.current.stack.length - 1]?.screen === 'spaceCheckout';
+
+      const restored = patchPrevSnapshotParams(targetStep, cloneSafe(snap));
+      dispatch({
+        type: 'RESTORE',
+        snapshot: restored,
+        bumpRevision: !stayMountedQueue && !stayMountedSpacesDone,
+      });
+    }
+
+    setStepIdx(prevIdx);
+    stepIdxRef.current = prevIdx;
+  }, [dispatch, steps]);
+
+  // Capture arrival snapshot (on forward entry) & run optional non-navigating step hook
   useEffect(() => {
     if (!isActive || !step) return;
     if (enteredStepRef.current === currentStepKey) return;
     enteredStepRef.current = currentStepKey;
     setClickedTarget(false);
+
+    if (comingFromPrevRef.current) {
+      comingFromPrevRef.current = false;
+      return;
+    }
+
+    snapshotsRef.current[stepIdx] = cloneSafe(stateRef.current);
+
     if (typeof step.onEnter === 'function') {
-      const t = setTimeout(() => step.onEnter(dispatch, state), 350);
+      const t = setTimeout(() => step.onEnter(dispatch, stateRef.current), 350);
       return () => clearTimeout(t);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -217,6 +378,9 @@ export default function CoachOverlay({ mode, onModeChange, stageRef, phoneRef })
   useEffect(() => {
     if (!isActive || !step || step.infoOnly || advancingRef.current) return;
     const timer = setInterval(() => {
+      // After clicking Prev, wait until the user actually clicks the step's target
+      // so we never bounce immediately forward to the step they just left.
+      if (prevHoldKeyRef.current === currentStepKey && !clickedTarget) return;
       const activeScreen = getActiveScreenName();
       const ok = step.isDone?.({
         state,
@@ -231,7 +395,7 @@ export default function CoachOverlay({ mode, onModeChange, stageRef, phoneRef })
     }, 80);
 
     return () => clearInterval(timer);
-  }, [isActive, step, state, clickedTarget, advanceStep]);
+  }, [isActive, step, currentStepKey, state, clickedTarget, advanceStep]);
 
   // Locate target, settle horizontal & vertical scroll cleanly BEFORE revealing callout/cursor
   useEffect(() => {
@@ -320,6 +484,7 @@ export default function CoachOverlay({ mode, onModeChange, stageRef, phoneRef })
           bottom: pr.bottom - sr.top,
         };
         const targetEl = findElement(step.target, step.screen);
+        const scopeEl = getActiveScreenEl(step.screen);
         let target = null;
         if (targetEl) {
           const tr = targetEl.getBoundingClientRect();
@@ -336,6 +501,8 @@ export default function CoachOverlay({ mode, onModeChange, stageRef, phoneRef })
             const bottom = Math.min(phone.bottom - padY, rawBottom);
             const width = Math.max(24, right - left);
             const height = Math.max(24, bottom - top);
+            const openSheet = scopeEl?.querySelector('.sheet');
+            const covered = Boolean(openSheet && !targetEl.closest('.sheet'));
             target = {
               left,
               top,
@@ -345,6 +512,7 @@ export default function CoachOverlay({ mode, onModeChange, stageRef, phoneRef })
               bottom: top + height,
               cx: left + width / 2,
               cy: top + height / 2,
+              covered,
             };
           }
         }
@@ -354,6 +522,7 @@ export default function CoachOverlay({ mode, onModeChange, stageRef, phoneRef })
           !prev ||
           Math.abs(prev.stageW - next.stageW) > 1 ||
           Math.abs(prev.stageH - next.stageH) > 1 ||
+          Boolean(prev.target?.covered) !== Boolean(next.target?.covered) ||
           rectChanged(prev.phone, next.phone) ||
           rectChanged(prev.target, next.target);
 
@@ -447,6 +616,7 @@ export default function CoachOverlay({ mode, onModeChange, stageRef, phoneRef })
   const isDesktop = stageW > 960;
   const phone = layout?.phone;
   const target = isSettled ? layout?.target : null;
+  const showTargetPointer = Boolean(target && !target.covered);
 
   let cardSide = step.side || 'left';
   let cardW = 300;
@@ -504,7 +674,7 @@ export default function CoachOverlay({ mode, onModeChange, stageRef, phoneRef })
           <button
             className="coach-hud-btn"
             disabled={stepIdx === 0}
-            onClick={() => setStepIdx((i) => Math.max(0, i - 1))}
+            onClick={prevStep}
             title="Previous step"
           >
             Prev
@@ -523,7 +693,7 @@ export default function CoachOverlay({ mode, onModeChange, stageRef, phoneRef })
 
       {/* Curved SVG Pointer Arrow + Highlight Ring + Circling Guide Cursor (Strictly pointer-events: none) */}
       <div className="coach-stage-overlay" aria-hidden="true">
-        {isDesktop && arrowPath && (
+        {isDesktop && arrowPath && showTargetPointer && (
           <svg className="coach-arrow-svg" width={stageW} height={stageH} viewBox={`0 0 ${stageW} ${stageH}`}>
             <defs>
               <marker id="coach-arrowhead" viewBox="0 0 12 12" refX="9" refY="6" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
@@ -549,7 +719,7 @@ export default function CoachOverlay({ mode, onModeChange, stageRef, phoneRef })
           </svg>
         )}
 
-        {target && (
+        {showTargetPointer && (
           <>
             <div
               className="coach-target-ring"
@@ -600,6 +770,11 @@ export default function CoachOverlay({ mode, onModeChange, stageRef, phoneRef })
               <button className="coach-next-btn" onClick={advanceStep}>
                 Got it, next step
               </button>
+            ) : target?.covered ? (
+              <div className="coach-tap-hint">
+                <span className="coach-tap-dot" />
+                Close the open sheet to continue
+              </div>
             ) : (
               <div className="coach-tap-hint">
                 <span className="coach-tap-dot" />

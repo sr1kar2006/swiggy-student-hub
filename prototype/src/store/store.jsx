@@ -84,6 +84,7 @@ const initial = () => ({
   hubJustAdded: false,
   hubSpotlight: false,
   ghost: null,
+  coachRevision: 0,
 });
 
 function push(s, screen, params = {}) {
@@ -114,6 +115,14 @@ function reducer(state, action) {
       return { ...state, stack: [{ screen: action.screen, params: action.params || {} }], sheet: null };
     case 'BACK':
       return state.stack.length > 1 ? { ...state, stack: state.stack.slice(0, -1), sheet: null } : state;
+    case 'RESTORE':
+      return {
+        ...action.snapshot,
+        running: state.running,
+        speed: state.speed,
+        toasts: [],
+        coachRevision: action.bumpRevision ? (state.coachRevision || 0) + 1 : (state.coachRevision || 0),
+      };
     case 'TAB':
       return {
         ...state,
